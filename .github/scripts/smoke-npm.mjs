@@ -21,6 +21,10 @@ try {
     assert.equal(almanac.radiansToDegrees(Math.PI), 180);
     assert.throws(() => almanac.degreesToRadians(NaN), RangeError);
     assert.throws(() => almanac.radiansToDegrees(Number.MAX_VALUE), RangeError);
+    const tidal = almanac.tidalAstronomy(new Date('2000-01-01T12:00:00Z'));
+    assert.equal(tidal['90'].value, 90);
+    assert.ok(Number.isFinite(tidal['T+h-s'].speed));
+    assert.equal(tidal.nu.speed, null);
     const { fraction, phase } = almanac.moonIllumination(date);
     assert.ok(fraction >= 0 && fraction <= 1);
     assert.ok(phase >= 0 && phase < 1);

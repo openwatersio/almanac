@@ -53,6 +53,8 @@ Inputs and outputs truncate to integer epoch milliseconds toward zero. Ordinary 
 
 Invalid arguments throw `IllegalArgumentException`; unsupported instants or an eclipse search reaching the supported boundary throw `AlmanacOutOfRangeException`, its subtype. Internal non-convergence throws `IllegalStateException`.
 
+`tidalAstronomy(time)` returns [tidal arguments and rates](../docs/CONTRACT.md#tidal-astronomy) for harmonic predictions.
+
 ## Verify
 
 From `kotlin/`, install JDK 17 for the compilation toolchain. Gradle can run on JDK 17 or JDK 25; CI uses JDK 25 and also checks the source consumer on JDK 17. If Gradle cannot discover JDK 17, set `org.gradle.java.installations.paths` to its installation directory in `~/.gradle/gradle.properties`:

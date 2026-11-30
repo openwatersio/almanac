@@ -13,6 +13,9 @@ fun main() {
     check(Observer(48.4284, -123.3656).elevationM == 0.0)
     check(Planet.EARTH.toString() == "earth")
     val time = Instant.parse("2026-03-20T12:00:00Z")
+    val tidal: TidalAstronomy = tidalAstronomy(time)
+    val argument: TidalArgument = tidal.ninety
+    check(argument.value == 90.0 && argument.speed == 0.0)
     check(sunPosition(time).distanceAu > 0.9)
     check(moonPosition(time).distanceKm > 300_000)
     check(starPosition(88.792939, 7.407064, time).raDeg.let { it >= 0.0 && it < 360.0 })
