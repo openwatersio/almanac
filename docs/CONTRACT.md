@@ -4,7 +4,9 @@ Almanac provides pure astronomy functions with matching behavior in TypeScript, 
 
 ## Models and architecture
 
-The algorithms are translated from [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross at pinned commit `865d3da7d8112bbc7911238052c6af4aaf877181`. Its lunar theory derives from Montenbruck and Pfleger's *Astronomy on the Personal Computer*, and its solar theory uses truncated VSOP87. The complete upstream MIT license is in [NOTICE](../NOTICE) and ships with all three packages.
+The sky algorithms are translated from [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross at pinned commit `865d3da7d8112bbc7911238052c6af4aaf877181`. Its lunar theory derives from Montenbruck and Pfleger's *Astronomy on the Personal Computer*, and its solar theory uses truncated VSOP87. The complete upstream MIT license is in [NOTICE](../NOTICE) and ships with all three packages.
+
+The tidal arguments use [Slackwater’s Meeus and Schureman implementation](https://github.com/openwatersio/slackwater/tree/2a59e1d/packages/engine/src/astronomy). Its MIT license is also in [NOTICE](../NOTICE).
 
 Maintaining the translation keeps all three languages on the same contract, avoids giving one port a separate foreign API, and retains zero runtime dependencies and data files. The package carries only the models its public functions use.
 
@@ -26,6 +28,8 @@ API instants are JavaScript `Date`, Foundation `Date`, or Java `Instant` values 
 Terrestrial Time is calculated as `TT = UT1 + Delta-T` using the Espenak–Meeus polynomials. Delta-T is projected beyond the present, while sources such as JPL Horizons may freeze or use another projection. Coarse position fixtures therefore compare the models in TT so the fixture checks astronomy rather than disagreement between time projections.
 
 The default supported interval is `1950-01-01T00:00Z ≤ t < 2101-01-01T00:00Z`, the intersection of the external fixture evidence. The Greenwich Horizons fixtures extend the lower bound for `moonTransits` to 1949-12-29 at 00:00 UTC. The public default bounds are `DEFAULT_SUPPORTED_START` and `DEFAULT_SUPPORTED_END` (epoch milliseconds) in TypeScript, and `defaultSupportedStart` and `defaultSupportedEnd` (`Date` in Swift, `Instant` in Kotlin). The default interval includes its start and excludes its end after inputs are truncated to whole milliseconds toward zero. A half-open search window may use the exclusive bound as its endpoint. Directional eclipse searches also require room to search in the requested direction. To clip a lunar transit search across the earlier boundary, use the operation-specific start documented above. Inputs outside an operation’s interval return the typed out-of-range outcome. Widening the interval requires external boundary fixtures first.
+
+`tidalAstronomy` evaluates the UTC-based tidal polynomials across the JavaScript Date interval (±8,640,000,000,000,000 epoch milliseconds, inclusive). The shared Slackwater fixtures check compatibility at their sample dates. At remote epochs, the polynomials extrapolate and floating-point differences between ports increase.
 
 ## Coordinates and physical conventions
 
@@ -62,6 +66,7 @@ The functions have the same names and semantics in all three ports. TypeScript r
 | `DEFAULT_SUPPORTED_START`, `DEFAULT_SUPPORTED_END` | None | Default inclusive start and exclusive end in TypeScript epoch milliseconds; Swift and Kotlin expose `defaultSupportedStart` and `defaultSupportedEnd` as native instants. |
 | `degreesToRadians(degrees)` | Finite angle in degrees | Angle in radians; preserves sign and full turns without wrapping. |
 | `radiansToDegrees(radians)` | Finite angle in radians | Angle in degrees; preserves sign and full turns without wrapping. Conversion overflow raises a validation error. |
+| `tidalAstronomy(time)` | Instant in the JavaScript Date interval | `TidalAstronomy` with mean angles and Schureman geometry for tidal harmonics. |
 | `horizonDip(observer, heightAboveGroundM)` | Observer and eye height above the unobstructed surface | Signed apparent horizon altitude in degrees from the horizontal plane, including Earth shape and terrestrial refraction; zero at ground level and negative when elevated. Height is in `[0, 10000]` meters and ground elevation (`elevationM - heightAboveGroundM`) in `[-500, 10000]` meters. |
 | `sunPosition(time)` | Instant | Geocentric apparent `raDeg`, `decDeg`, and `distanceAu` on the equator of date. |
 | `planetHeliocentricPosition(planet, time)` | Planet and instant | Geometric Sun-centered `HeliocentricPosition` with `xAu`, `yAu`, `zAu`; includes Earth. |
@@ -110,13 +115,19 @@ A global solar eclipse has `kind`, `peak`, `axisDistanceKm`, `latitudeDeg`, `lon
 
 An axis point has `time`, `latitudeDeg`, `longitudeDeg`, `kind`, and `obscuration`, with the same meanings as a global solar eclipse's ground point; kind is `total` or `annular`, never `partial`, and can change along a hybrid path; Swift gives it a two-case `SolarEclipseAxisKind`. A central line's first and last points are the ground contacts, and the points between fall on every whole multiple of the step.
 
+### Tidal astronomy
+
+Each `TidalArgument` has a `value` in degrees and a `speed` in degrees per hour. The mean arguments are lunar longitude `s`, solar longitude `h`, lunar perigee `p`, ascending lunar node `N`, solar perigee `pp`, terrestrial obliquity `omega`, and lunar inclination `i`. The constant argument is `90` (`ninety` in Swift and Kotlin). The rate of each mean argument is the derivative of its polynomial at the given instant.
+
+Schureman’s derived angles `I`, `xi`, `nu`, `nup`, `nupp`, and `P` have no rate (`null` or `nil`). These and the mean angles wrap into `[0°, 360°)` except `P`, which is `p − xi`. The angular argument `T+h-s` (`thMinusS` in Swift and Kotlin) is the unwrapped sum of the Julian day’s fractional part times 360°, plus `h − s`. Its rate is 15°/h plus the rate of `h − s`.
+
 ## Shared behavior
 
 | Concern | Rule |
 | --- | --- |
 | Instant precision | Every input and returned instant is normalized to integer epoch milliseconds by truncation toward zero, matching ECMAScript TimeClip. Swift and Kotlin must not floor negative fractional milliseconds. |
 | Non-finite input | Any non-finite numeric or time input is a validation error in all three ports. |
-| Out-of-interval time | TypeScript throws `AlmanacOutOfRangeError`; Swift throws `AlmanacError.outOfRange`; Kotlin throws `AlmanacOutOfRangeException` (an `IllegalArgumentException`). |
+| Out-of-interval time | TypeScript throws `AlmanacOutOfRangeError` for sky operations. For tides, JavaScript converts an out-of-interval instant to an invalid `Date`, and `tidalAstronomy` throws `RangeError`. Swift throws `AlmanacError.outOfRange`; Kotlin throws `AlmanacOutOfRangeException` (an `IllegalArgumentException`). |
 | Invalid observer or argument | TypeScript throws `RangeError`; Swift throws `AlmanacError.invalidObserver` or `AlmanacError.invalidArgument`; Kotlin throws `IllegalArgumentException`. |
 | Reversed or empty window | `startUtc ≥ endUtc` returns an empty list. |
 | Validation order | Finite values, observer ranges, and interval containment are validated before the empty-window check. Invalid input cannot return a clean empty list. |
@@ -220,4 +231,4 @@ Greatest eclipse needs no observer, so no coordinate rounding moves it, and the 
 
 Against the path tables, the measured worst cases are 2.6 kilometers for greatest eclipse, 3.1 kilometers across the line and 4.9 seconds along it for the tabulated rows, and 3.6 kilometers for the ends. The one glancing table, 2044-08-23 with its axis 6,129 kilometers from the Earth's center, reaches 8.1 kilometers at greatest eclipse, 9.4 kilometers and 8.1 seconds along the line, and 9.1 kilometers at the ends, because a kilometer across a glancing axis is several along the ground. Distances are to the nearest point of the line, so timing does not enter them; timing has its own row, which matches the other event-time tolerances. The tables tabulate the diameter ratio to three decimals, which bounds its square to about 0.001; the measured worst is 0.0010.
 
-The parity corpus detects port drift below the physical tolerances. It stores canonical inputs and quantized outputs with angles at `1e-6°`, distances at `1e-3 km` or `1e-9 AU`, and event times quantized to 100 milliseconds (sample inputs retain exact milliseconds). All three suites compare decoded values with a tolerance of 5 scaled units or 1 time quantum. Serializer byte order and floating-point formatting are outside the comparison. Kotlin shares its computed corpus between metadata-tolerance checks and a temporary-file write/read reproduction check across all 13 families, with exact schemas, kinds, booleans, and counts. Every public astronomy function appears in the corpus, and external fixtures settle any disagreement between the ports. The angle conversion helpers have matching canonical-angle and non-finite-input tests in all three ports.
+The parity corpus detects port drift below the physical tolerances. It stores canonical inputs and quantized outputs with angles at `1e-6°`, distances at `1e-3 km` or `1e-9 AU`, and event times quantized to 100 milliseconds (sample inputs retain exact milliseconds). All three suites compare decoded values with a tolerance of 5 scaled units or 1 time quantum. Serializer byte order and floating-point formatting are outside the comparison. Kotlin shares its computed corpus between metadata-tolerance checks and a temporary-file write/read reproduction check across all 13 families, with exact schemas, kinds, booleans, and counts. The sky functions appear in the parity corpus, and external fixtures settle disagreements between the ports. For tidal astronomy, all three ports use [the same Slackwater reference fixture](../fixtures/tidal-astronomy.json) for angles and rates, with a separate J2000 rate regression. The angle conversion helpers have matching canonical-angle and non-finite-input tests in all three ports.

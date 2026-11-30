@@ -35,3 +35,6 @@ export {
 
 export type { EarthApsisKind, EarthApsis } from './earthApsides.js';
 export { earthApsides } from './earthApsides.js';
+
+export type { TidalArgument, TidalAstronomy } from './tidalAstronomy.js';
+export { tidalAstronomy } from './tidalAstronomy.js';

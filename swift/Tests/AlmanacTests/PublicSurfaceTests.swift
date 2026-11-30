@@ -21,6 +21,13 @@ final class PublicSurfaceTests: XCTestCase {
         XCTAssertEqual(try radiansToDegrees(Double.pi), 180)
     }
 
+    func testTidalAstronomy() throws {
+        let state: TidalAstronomy = try tidalAstronomy(Date(timeIntervalSince1970: 946_728_000))
+        let argument: TidalArgument = state.ninety
+        XCTAssertEqual(argument.value, 90)
+        XCTAssertEqual(argument.speed, 0)
+    }
+
     func testObserverAndErrors() throws {
         let observer = try Observer(latitudeDeg: 48.7621, longitudeDeg: -123.052, elevationM: 3)
         XCTAssertEqual(observer.latitudeDeg, 48.7621)
