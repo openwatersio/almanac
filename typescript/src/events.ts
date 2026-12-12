@@ -167,7 +167,7 @@ export function assertReached(condition: boolean, what: string): void {
 interface Sample { ut: number; altDeg: number; hourAngleDeg: number; riseSetAltDeg: number; }
 type Sampler = (ut: number) => Sample;
 
-function sunSampler(observer: Observer, dip: number): Sampler {
+export function sunSampler(observer: Observer, dip: number): Sampler {
     return (ut) => {
         const p = topoAltAzUnrefracted(sunGeoVectorEqj(ttDaysFromUt(ut)), ut, observer);
         return {
@@ -187,7 +187,7 @@ function moonSampler(observer: Observer, dip: number): Sampler {
     };
 }
 
-function planetSampler(planet: Planet, observer: Observer, dip: number): Sampler {
+export function planetSampler(planet: Planet, observer: Observer, dip: number): Sampler {
     return (ut) => {
         const p = topoAltAzUnrefracted(planetGeoVectorEqj(planet, ttDaysFromUt(ut)), ut, observer);
         return { ut, altDeg: p.altDeg, hourAngleDeg: p.hourAngleDeg, riseSetAltDeg: dip-HORIZON_REFRACTION_DEG };
@@ -199,6 +199,14 @@ type Level = number | null;
 
 function offsetDeg(s: Sample, level: Level): number {
     return s.altDeg - (level === null ? s.riseSetAltDeg : level);
+}
+
+/** A graze can put one probe just across the level without a crossing.
+ * Use the larger clearance from probes half a day apart in the parade block. */
+export function aboveWithoutCrossing(sample: Sampler, level: Level, middleUt: number): boolean {
+    const a = offsetDeg(sample(middleUt), level);
+    const b = offsetDeg(sample(middleUt + 0.5), level);
+    return (Math.abs(a) > Math.abs(b) ? a : b) > 0;
 }
 
 /** −1 below, +1 above, 0 grazing (within {@link TANGENT_EPS_DEG}: touches, never crosses). */
@@ -483,9 +491,14 @@ function searchAltitudeEvents<K extends string>(
     let nextIsMax = firstMax <= firstMin;
     let nextEst = nextIsMax ? firstMax : firstMin;
 
+    // In a flat polar cycle a sample inside the graze tolerance can lie on
+    // a continuous slope. Keep the last definite side of each level until
+    // the next definite sample distinguishes a touch from a crossing.
+    const previous = levels.map(() => s0);
+    let pending = false;
     const stepCap = Math.ceil(2 * (endUt - s0.ut) / cycleDays) + 8;
     let steps = 0;
-    while (s0.ut < endUt && s0.ut < MAX_UT) {
+    while ((s0.ut < endUt || pending) && s0.ut < MAX_UT) {
         assertReached(steps++ < stepCap, 'extremum chain');
         const atRangeEnd = nextEst >= MAX_UT;
         // At the supported-interval edge the boundary instant stands in for the
@@ -496,14 +509,16 @@ function searchAltitudeEvents<K extends string>(
             : refineExtremum(sample, nextEst, nextIsMax, extremumHalfWidthDays, s0.ut, flatCycle);
         assertReached(s1.ut > s0.ut, 'extremum chain ordering');
 
-        // Earlier extrema still establish the chain, but their crossings cannot be emitted.
-        if (quantizedUt(s1.ut) >= startUt) {
-            for (const spec of levels) {
-                const g0 = crossingSign(s0, spec.level);
-                const g1 = crossingSign(s1, spec.level);
-                if (g0 * g1 >= 0) continue;      // no crossing, or a graze that only touches
-                emit(solveCrossing(sample, spec.level, s0, s1), g1 > 0 ? spec.rising : spec.falling);
-            }
+        pending = false;
+        const canEmit = quantizedUt(s1.ut) >= startUt;
+        for (let i = 0; i < levels.length; i++) {
+            const spec = levels[i];
+            const sign = crossingSign(s1, spec.level);
+            if (sign === 0) { pending = true; continue; }
+            const left = previous[i];
+            previous[i] = s1;
+            if (canEmit && crossingSign(left, spec.level) * sign < 0)
+                emit(solveCrossing(sample, spec.level, left, s1), sign > 0 ? spec.rising : spec.falling);
         }
         const transit = nextIsMax ? transitKind : lowerTransitKind;
         if (transit !== null && !atRangeEnd) emit(nextEst, transit);

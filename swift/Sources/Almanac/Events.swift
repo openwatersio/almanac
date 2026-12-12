@@ -177,10 +177,10 @@ func assertReached(_ condition: Bool, _ what: String) {
  * is the body's own horizon target at this instant: constant for the Sun,
  * distance-dependent for the Moon.
  */
-private struct Sample { let ut: Double; let altDeg: Double; let hourAngleDeg: Double; let riseSetAltDeg: Double }
-private typealias Sampler = (Double) -> Sample
+struct Sample { let ut: Double; let altDeg: Double; let hourAngleDeg: Double; let riseSetAltDeg: Double }
+typealias Sampler = (Double) -> Sample
 
-private func sunSampler(_ observer: Observer, _ dip: Double) -> Sampler {
+func sunSampler(_ observer: Observer, _ dip: Double) -> Sampler {
     { ut in
         let p = topoAltAzUnrefracted(sunGeoVectorEqj(ttDaysFromUt(ut)), ut, observer)
         return Sample(ut: ut, altDeg: p.altDeg, hourAngleDeg: p.hourAngleDeg,
@@ -196,7 +196,7 @@ private func moonSampler(_ observer: Observer, _ dip: Double) -> Sampler {
     }
 }
 
-private func planetSampler(_ planet: Planet, _ observer: Observer, _ dip: Double) -> Sampler {
+func planetSampler(_ planet: Planet, _ observer: Observer, _ dip: Double) -> Sampler {
     { ut in
         let p = topoAltAzUnrefracted(planetGeoVectorEqj(planet, ttDaysFromUt(ut)), ut, observer)
         return Sample(ut: ut, altDeg: p.altDeg, hourAngleDeg: p.hourAngleDeg, riseSetAltDeg: dip-horizonRefractionDeg)
@@ -208,6 +208,14 @@ private typealias Level = Double?
 
 private func offsetDeg(_ s: Sample, _ level: Level) -> Double {
     s.altDeg - (level ?? s.riseSetAltDeg)
+}
+
+// The midpoint may touch the level at a grazing extremum. Use the sample
+// farther from the level, half a day apart, to determine the side.
+func aboveWithoutCrossing(_ sample: Sampler, _ level: Double?, _ middleUt: Double) -> Bool {
+    let a = offsetDeg(sample(middleUt), level)
+    let b = offsetDeg(sample(middleUt + 0.5), level)
+    return (abs(a) > abs(b) ? a : b) > 0
 }
 
 /** −1 below, +1 above, 0 grazing (within {tangentEpsDeg}: touches, never crosses). */
@@ -493,9 +501,13 @@ private func searchAltitudeEvents<K>(
     var nextIsMax = firstMax <= firstMin
     var nextEst = nextIsMax ? firstMax : firstMin
 
+    // A polar sample inside the graze tolerance can lie on a continuous
+    // slope. Compare the definite sides around it to distinguish a crossing.
+    var previous = Array(repeating: s0, count: levels.count)
+    var pending = false
     let stepCap = Int((2 * (endUt - s0.ut) / cycleDays).rounded(.up)) + 8
     var steps = 0
-    while s0.ut < endUt && s0.ut < maxUt {
+    while (s0.ut < endUt || pending) && s0.ut < maxUt {
         assertReached(steps < stepCap, "extremum chain")
         steps += 1
         let atRangeEnd = nextEst >= maxUt
@@ -507,13 +519,15 @@ private func searchAltitudeEvents<K>(
             : refineExtremum(sample, nextEst, nextIsMax, halfWidthDays, s0.ut, flatCycle)
         assertReached(s1.ut > s0.ut, "extremum chain ordering")
 
-        // Earlier extrema still establish the chain, but their crossings cannot be emitted.
-        if quantizedUt(s1.ut) >= startUt {
-            for spec in levels {
-                let g0 = crossingSign(s0, spec.level)
-                let g1 = crossingSign(s1, spec.level)
-                if g0 * g1 >= 0 { continue }      // no crossing, or a graze that only touches
-                emit(solveCrossing(sample, spec.level, s0, s1), g1 > 0 ? spec.rising : spec.falling)
+        pending = false
+        let canEmit = quantizedUt(s1.ut) >= startUt
+        for (i, spec) in levels.enumerated() {
+            let sign = crossingSign(s1, spec.level)
+            if sign == 0 { pending = true; continue }
+            let left = previous[i]
+            previous[i] = s1
+            if canEmit && crossingSign(left, spec.level) * sign < 0 {
+                emit(solveCrossing(sample, spec.level, left, s1), sign > 0 ? spec.rising : spec.falling)
             }
         }
         if let transit = nextIsMax ? transitKind : lowerTransitKind, !atRangeEnd { emit(nextEst, transit) }

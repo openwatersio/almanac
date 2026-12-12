@@ -68,7 +68,7 @@ internal fun assertReached(condition: Boolean, what: String) {
 internal data class Sample(val ut: Double, val altDeg: Double, val hourAngleDeg: Double, val riseSetAltDeg: Double)
 internal typealias Sampler = (Double) -> Sample
 private fun upperLimbTargetDeg(radiusKm: Double, distanceAu: Double): Double = -HORIZON_REFRACTION_DEG - RAD2DEG * asin(radiusKm / (distanceAu * KM_PER_AU))
-private fun sunSampler(observer: Observer, dip: Double): Sampler = { ut ->
+internal fun sunSampler(observer: Observer, dip: Double): Sampler = { ut ->
     val p = topoAltAzUnrefracted(sunGeoVectorEqj(ttDaysFromUt(ut)), ut, observer)
     Sample(ut, p.altDeg, p.hourAngleDeg, dip + upperLimbTargetDeg(SUN_RADIUS_KM, p.distanceAu))
 }
@@ -76,11 +76,20 @@ private fun moonSampler(observer: Observer, dip: Double): Sampler = { ut ->
     val p = topoAltAzUnrefracted(moonGeoVectorEqj(ttDaysFromUt(ut)), ut, observer)
     Sample(ut, p.altDeg, p.hourAngleDeg, dip + upperLimbTargetDeg(MOON_MEAN_RADIUS_KM, p.distanceAu))
 }
-private fun planetSampler(planet: Planet, observer: Observer, dip: Double): Sampler = { ut ->
+internal fun planetSampler(planet: Planet, observer: Observer, dip: Double): Sampler = { ut ->
     val p = topoAltAzUnrefracted(planetGeoVectorEqj(planet, ttDaysFromUt(ut)), ut, observer)
     Sample(ut, p.altDeg, p.hourAngleDeg, dip - HORIZON_REFRACTION_DEG)
 }
 private fun offsetDeg(s: Sample, level: Double?): Double = s.altDeg - (level ?: s.riseSetAltDeg)
+
+// A tangent at the midpoint can put that sample on the wrong side of the level.
+// Use the farther of two samples half a day apart within the same crossing-free block.
+internal fun aboveWithoutCrossing(sample: Sampler, level: Double?, middleUt: Double): Boolean {
+    val a = offsetDeg(sample(middleUt), level)
+    val b = offsetDeg(sample(middleUt + 0.5), level)
+    return (if (abs(a) > abs(b)) a else b) > 0
+}
+
 private fun crossingSign(s: Sample, level: Double?): Int {
     val f = offsetDeg(s, level)
     return if (abs(f) <= TANGENT_EPS_DEG) 0 else sign(f).toInt()
@@ -261,20 +270,26 @@ private fun <K> searchAltitudeEvents(sample: Sampler, levels: List<LevelSpec<K>>
     val firstMin = nextHourAngle(sample, s0.ut, 180.0, haRateDegPerDay)
     var nextIsMax = firstMax <= firstMin
     var nextEst = if (nextIsMax) firstMax else firstMin
+    // A flattened polar cycle can pass through the graze tolerance on a continuous slope.
+    // Keep each level's last definite side until a new sample resolves a touch or a crossing.
+    val previous = Array(levels.size) { s0 }
+    var pending = false
     val stepCap = ceil(2 * (endUt - s0.ut) / cycleDays).toLong() + 8
     var steps = 0L
-    while (s0.ut < endUt && s0.ut < MAX_UT) {
+    while ((s0.ut < endUt || pending) && s0.ut < MAX_UT) {
         assertReached(steps++ < stepCap, "extremum chain")
         val atRangeEnd = nextEst >= MAX_UT
         val s1 = if (atRangeEnd) sample(MAX_UT) else if (levels.isEmpty()) sample(nextEst) else refineExtremum(sample, nextEst, nextIsMax, halfWidth, s0.ut, flatCycle)
         assertReached(s1.ut > s0.ut, "extremum chain ordering")
-        if (quantizedUt(s1.ut) >= startUt) {
-            for (spec in levels) {
-                val g0 = crossingSign(s0, spec.level)
-                val g1 = crossingSign(s1, spec.level)
-                if (g0*g1 >= 0) continue
-                emit(solveCrossing(sample, spec.level, s0, s1), if (g1 > 0) spec.rising else spec.falling)
-            }
+        pending = false
+        val canEmit = quantizedUt(s1.ut) >= startUt
+        for ((i, spec) in levels.withIndex()) {
+            val sign = crossingSign(s1, spec.level)
+            if (sign == 0) { pending = true; continue }
+            val left = previous[i]
+            previous[i] = s1
+            if (canEmit && crossingSign(left, spec.level) * sign < 0)
+                emit(solveCrossing(sample, spec.level, left, s1), if (sign > 0) spec.rising else spec.falling)
         }
         val transit = if (nextIsMax) transitKind else lowerTransitKind
         if (transit != null && !atRangeEnd) emit(nextEst, transit)

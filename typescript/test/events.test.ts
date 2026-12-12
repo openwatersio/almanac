@@ -543,6 +543,27 @@ describe('performance smoke (10x headroom — CI timing asserts are flake factor
 describe('sunAltitudeEvents', () => {
   const POLAR: Observer = { latitudeDeg: 70.5, longitudeDeg: -123.052, elevationM: 0 };
 
+  it('resolves a near-zero sample on either side of polar dawn, even just before the window ends', () => {
+    const start = new Date('2026-03-05'), end = new Date('2026-03-12');
+    const [dawn] = sunAltitudeEvents(start, end, { latitudeDeg: 90, longitudeDeg: 0 }, -6);
+    // Longitude moves the hour-angle brackets without moving dawn at the pole.
+    for (const longitudeDeg of [-124.24, -124.241]) {
+      const pole = { latitudeDeg: 90, longitudeDeg };
+      const events = sunAltitudeEvents(start, end, pole, -6);
+      expect(events.map(e => e.kind)).toEqual(['rising']);
+      const time = events[0].time;
+      expect(Math.abs(+time - +dawn.time)).toBeLessThan(SEC);
+      for (const seconds of [-1, 1]) {
+        const ut = utDays(new Date(+time + seconds * SEC));
+        const alt = topoAltAzUnrefracted(sunGeoVectorEqj(ttDaysFromUt(ut)), ut, pole).altDeg;
+        expect(Math.sign(alt + 6)).toEqual(seconds);
+      }
+      const justAfter = new Date(+time + 1);
+      expect(sunAltitudeEvents(start, justAfter, pole, -6)).toEqual(events);
+      expect(sunEvents(start, justAfter, pole).filter(e => e.kind === 'civilDawn')).toEqual([{ time, kind: 'civilDawn' }]);
+    }
+  });
+
   // The same one-minute Horizons airless grid as the twilights, at the levels
   // SunCalc users ask for: golden hour (+6), its lower-limb sunrise end (-0.3),
   // and two arbitrary angles. Every block is solved as one window, so a missed

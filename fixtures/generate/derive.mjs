@@ -1043,6 +1043,58 @@ function moonOrientationRows(moonName, sunName, s) {
   });
 }
 
+function airlessEventGrid(name) {
+  const text = raw(name);
+  assert.ok(/Date__\(UT\)__.*Azi_+\(a-app\)_+Elev/.test(text), `${name}: event grid is not airless UT`);
+  const grid = parseRawRows(text);
+  assert.equal(grid.length, 2881, `${name}: expected two-day one-minute grid`);
+  for (const { time, nums } of grid) {
+    assert.equal(nums.length, 2, `${name}: expected azimuth and elevation at ${time}`);
+    assert.ok(nums[0] >= 0 && nums[0] <= 360 && Math.abs(nums[1]) <= 90, `${name}: invalid angles at ${time}`);
+  }
+  return grid;
+}
+
+// The Victoria planet grids are at 100 m, with the Sun at sea level at the
+// same coordinates. Use the planet site with zero eye height (no horizon dip).
+// The elevation difference only affects solar parallax at twilight.
+function deriveParades(grids, planets, requests) {
+  const observer = { latitudeDeg: VIC.lat, longitudeDeg: VIC.lon, elevationM: 100 };
+  const minimumPlanets = 3, sunAltitudeDeg = -6;
+  const name = "sun-airless-twilight-vic-mar";
+  assert.equal(new URL(requests[name]).searchParams.get("SITE_COORD"), `'${VIC.lon},${VIC.lat},0'`);
+  const sun = airlessEventGrid(name);
+  for (const planet of planets) {
+    assert.deepEqual(grids.get(planet).observer, observer);
+    assert.deepEqual(grids.get(planet).grid.map(r => r.time), sun.map(r => r.time), `${planet}: twilight grid mismatch`);
+  }
+
+  // Independently score every minute by the smaller of the twilight margin
+  // and the third-highest planet's clearance above the rise/set threshold.
+  const samples = sun.map(({ time, nums }, i) => {
+    const heights = planets.map(p => grids.get(p).grid[i].nums[1] + 34/60);
+    const visible = planets.filter((_, j) => heights[j] > 0);
+    const margin = Math.min(sunAltitudeDeg - nums[1], heights.sort((a, b) => b - a)[minimumPlanets - 1]);
+    assert.ok(Number.isFinite(margin));
+    return { ms: Date.parse(time), margin, visible };
+  });
+  assert.ok(samples[0].margin < 0 && samples.at(-1).margin < 0, "expected complete parade windows");
+  const windows = [];
+  let startUtc;
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i-1], b = samples[i];
+    if (a.margin > 0 && b.margin > 0) assert.deepEqual(a.visible, b.visible, "expected stable parade membership");
+    if ((a.margin > 0) === (b.margin > 0)) continue;
+    const ms = a.ms + (b.ms - a.ms) * (-a.margin) / (b.margin - a.margin);
+    const utc = new Date(Math.round(ms)).toISOString();
+    if (b.margin > 0) startUtc = utc;
+    else windows.push({ startUtc, endUtc: utc, planets: a.visible });
+  }
+  assert.equal(windows.length, 2);
+  return { observer, startUtc: new Date(samples[0].ms).toISOString(), endUtc: new Date(samples.at(-1).ms).toISOString(),
+    minimumPlanets, sunAltitudeDeg, windows };
+}
+
 function derivePlanets(dates, requests) {
   const planets = ["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"];
   const heliocentric = [], positions = [], altaz = [], illumination = [], events = [];
@@ -1109,6 +1161,7 @@ function derivePlanets(dates, requests) {
   for (const row of reference.rows) {
     assert.ok([row.fraction, row.phaseAngleDeg, row.magnitude, row.elongationDeg].every(Number.isFinite), "invalid pinned photometry");
   }
+  const victoriaGrids = new Map();
   const dips = JSON.parse(readFileSync(new URL("../raw/horizon/dip.json", import.meta.url), "utf8")).rows;
   for (const name of Object.keys(requests).filter(n => n.startsWith("planet-") && n.includes("-events-"))) {
     names.push(name);
@@ -1119,10 +1172,8 @@ function derivePlanets(dates, requests) {
     const dip = heightAboveGroundM === 0 ? 0 : dips.find(r => r.observer.latitudeDeg === latitudeDeg && r.observer.elevationM === observer.elevationM && r.heightAboveGroundM === heightAboveGroundM)?.dipDeg;
     assert.ok(Number.isFinite(dip), `${name}: missing pinned horizon dip`);
     const target = dip - 34/60;
-    const text = raw(name);
-    assert.ok(/Date__\(UT\)__.*Azi_+\(a-app\)_+Elev/.test(text), `${name}: event grid is not airless UT`);
-    const grid = parseRawRows(text);
-    assert.equal(grid.length, 2881, `${name}: expected two-day one-minute grid`);
+    const grid = airlessEventGrid(name);
+    if (name.endsWith("victoria")) victoriaGrids.set(name.split("-")[1], { observer, grid });
     const crossings = [];
     for (let i = 1; i < grid.length; i++) {
       const a = grid[i-1], b = grid[i], ta = Date.parse(a.time), tb = Date.parse(b.time);
@@ -1144,8 +1195,9 @@ function derivePlanets(dates, requests) {
     "planets/illumination.json": json(illumination),
     "planets/photometry-reference.json": json(reference),
     "planets/events.json": json(events),
+    "planets/parades.json": json(deriveParades(victoriaGrids, planets.filter(p => p !== "earth"), requests)),
     "planets/meta.json": json({ source: "JPL Horizons API", sourceVersion: sourceVersion(raw("planet-mercury-coarse")),
-      requests: withDates(names, requests, dates),
+      requests: withDates([...names, "sun-airless-twilight-vic-mar"], requests, dates),
       heliocentric: { center: "Sun", frame: "ICRF / J2000 mean equatorial", corrections: "NONE", timeScale: "TT", units: "AU", toleranceAu: 1e-3 },
       positions: { center: "Earth", frame: "true equator and equinox of date", timeScale: "TT", toleranceArcmin: 1, toleranceAu: 1e-3 },
       altaz: { timeScale: "UT", modes: ["AIRLESS", "REFRACTED"], toleranceArcmin: 1, refractedMinimumAltitudeDeg: 10 },
@@ -1155,6 +1207,9 @@ function derivePlanets(dates, requests) {
       },
       events: { timeScale: "UT", gridStepSeconds: 60, toleranceSeconds: 60, method: "Linear interpolation of committed JPL AIRLESS one-minute altitudes at pinned horizonDip minus 34/60 degrees; point centers, no semidiameter.",
         grazingCases: "grazing-cases.json contains model-selected inputs only, not expected outputs. Tests independently scan at one-minute steps to check solver completeness.",
+      },
+      parades: { timeScale: "UT", gridStepSeconds: 60, toleranceSeconds: 60,
+        method: "Intersect the seven Victoria AIRLESS planet grids at 100 m elevation and zero eye height with the sea-level Sun grid at the same coordinates. Interpolate the smaller of the third planet's clearance above −34/60° and the Sun's depression below −6°.",
       },
     }),
   };

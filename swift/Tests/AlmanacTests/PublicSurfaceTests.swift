@@ -107,6 +107,18 @@ final class PublicSurfaceTests: XCTestCase {
         XCTAssertEqual(kinds.map(\.rawValue), ["rise", "set"])
     }
 
+    func testPlanetParades() throws {
+        let observer = try Observer(latitudeDeg: 48.4284, longitudeDeg: -123.3656, elevationM: 100)
+        let start = utc("2026-03-20T00:00:00Z"), end = utc("2026-03-21T00:00:00Z")
+        let windows: [PlanetParade] = try planetParades(from: start, to: end, observer: observer, minimumPlanets: 3)
+        _ = try planetParades(from: start, to: end, observer: observer, minimumPlanets: 3,
+                              sunAltitudeDeg: -12, heightAboveGroundM: 100)
+        let window = try XCTUnwrap(windows.first)
+        let planet: ParadePlanet = try XCTUnwrap(window.planets.first)
+        _ = ParadePlanet(planet: planet.planet, altDeg: planet.altDeg, elongationDeg: planet.elongationDeg, magnitude: planet.magnitude)
+        _ = PlanetParade(startUtc: window.startUtc, endUtc: window.endUtc, representativeTime: window.representativeTime, planets: window.planets)
+    }
+
     func testEvents() throws {
         let observer = try Observer(latitudeDeg: 48.7621, longitudeDeg: -123.052)
         let start = Date(timeIntervalSince1970: 1_756_339_200) // 2025-08-28T00:00:00Z

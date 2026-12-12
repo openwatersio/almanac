@@ -4,4 +4,4 @@ The [public contract](CONTRACT.md) defines Almanac's models, conventions, API be
 
 The migration guides cover [SunCalc](migrating-from-suncalc.md), [Astronomy Engine](migrating-from-astronomy-engine.md), and [Solar](migrating-from-solar.md). Their TypeScript and Swift examples run in the test suites. The [README](../README.md#javascript-module-loading) explains ESM and CommonJS loading.
 
-The [cookbook](cookbook.md) covers using `sunIsUp` for display day/night decisions in TypeScript, Swift, and Kotlin.
+The cookbook shows how to [find planet parades](cookbook.md#planet-parades) and [switch a display between day and night](cookbook.md#day-and-night-for-a-display) in TypeScript, Swift, and Kotlin.

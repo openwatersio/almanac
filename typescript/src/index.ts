@@ -3,6 +3,8 @@ export { degreesToRadians, radiansToDegrees } from './angles.js';
 export type { Observer, Planet } from './types.js';
 export type { HeliocentricPosition, PlanetPosition, PlanetIllumination } from './planets.js';
 export { planetHeliocentricPosition, planetPosition, planetAltAz, planetIllumination } from './planets.js';
+export type { PlanetParade, ParadePlanet } from './parades.js';
+export { planetParades } from './parades.js';
 export { horizonDip } from './horizon.js';
 export { AlmanacOutOfRangeError } from './types.js';
 /** Inclusive default start, as epoch milliseconds; moonTransits starts three days earlier. */

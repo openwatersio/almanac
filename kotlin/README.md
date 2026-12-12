@@ -2,7 +2,7 @@
 
 Native Kotlin/JVM implementation of the [Almanac contract](../docs/CONTRACT.md): every astronomy function and angle conversion, the same immutable result fields, and the shared JPL Horizons, USNO, NASA/Espenak, and cross-port parity fixtures.
 
-The library uses `java.time.Instant`, Kotlin 2.4.21, a JDK 17 compilation toolchain, and JVM 8 bytecode. Android consumers need minSdk 26. Runtime dependencies are the Kotlin standard library and platform APIs; there are no runtime data files, network calls, or JavaScript engine. Android device validation is pending.
+The library uses `java.time.Instant`, Kotlin 2.5.0, a JDK 17 compilation toolchain, and JVM 8 bytecode. Android consumers need minSdk 26. Runtime dependencies are the Kotlin standard library and platform APIs; there are no runtime data files, network calls, or JavaScript engine. Android device validation is pending.
 
 ## Consume from source
 
@@ -22,7 +22,7 @@ In `build.gradle.kts`, use the version from the pinned checkout's `typescript/pa
 
 ```kotlin
 dependencies {
-    implementation("io.openwaters:almanac:0.13.0")
+    implementation("io.openwaters:almanac:0.15.0")
 }
 ```
 
@@ -42,6 +42,7 @@ val events = sunEvents(start, end, observer, heightAboveGroundM = 2.0)
 val golden = sunAltitudeEvents(start, end, observer, altitudeDeg = 6.0)
 val moon = moonIllumination(start)
 val venus = planetPosition(Planet.VENUS, start)
+val parades = planetParades(start, end, observer, minimumPlanets = 3, heightAboveGroundM = 2.0)
 val eclipse = nextGlobalSolarEclipse(start)
 val line = solarEclipseCentralLine(eclipse.peak, stepSeconds = 60)
 val eotMinutes = equationOfTime(start)
@@ -52,6 +53,8 @@ Functions keep the TypeScript names and parameter order. Result fields have the 
 Inputs and outputs truncate to integer epoch milliseconds toward zero. Ordinary instants must be in `[1950-01-01T00:00Z, 2101-01-01T00:00Z)`; a window end may equal the upper bound. The lower bound for `moonTransits` is 1949-12-29T00:00Z. Windows are half-open and validated before empty results. Next/previous eclipse searches skip peaks within 100 ms of their anchor.
 
 Invalid arguments throw `IllegalArgumentException`; unsupported instants or an eclipse search reaching the supported boundary throw `AlmanacOutOfRangeException`, its subtype. Internal non-convergence throws `IllegalStateException`.
+
+`planetParades` finds [continuous viewing windows](../docs/CONTRACT.md#planet-parades) with the Sun below `sunAltitudeDeg` (−6° by default). Each window lists the planets above the horizon at `representativeTime`, with their altitude, solar elongation and approximate magnitude.
 
 `tidalAstronomy(time)` returns [tidal arguments and rates](../docs/CONTRACT.md#tidal-astronomy) for harmonic predictions.
 

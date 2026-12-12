@@ -122,6 +122,8 @@ CI compares a pull request merge result with its target branch base SHA, or a ma
 
 Planetary workloads cover a five-planet 228-hour sky track, a 228-hour rise/set window, and a polar month. Pass `--skip '^planets/'` when the base lacks the planetary APIs. The Swift harness detects `planetEvents` in `Events.swift`; CI uses the same declaration to omit these workloads only when its base predates them. Compare new planetary workloads against the first revision with all planetary APIs, and existing workloads against the target branch.
 
+Each port's tests time a year of four-planet parade searches at Victoria with a ten-second limit. The offline fixture generator checks the search independently by intersecting the [Victoria Horizons grids](fixtures/planets/meta.json) for all seven planets and the Sun. Run `mise exec -- node fixtures/generate/derive.mjs --check` to verify those windows before checking parity.
+
 SunCalc-parity workloads cover a year of `+6°` Sun altitude crossings, a year each of Sun and Moon transits, and Moon orientation over a 228-hour track. Pass `--skip '^suncalc/'` when the base lacks those APIs; the Swift harness detects `sunTransits` in `Events.swift`, and CI uses the same declaration.
 
 Season, apsis, and equation of time workloads cover every equinox and solstice and every lunar apsis from 1950 through 2100, and the equation of time at every hour of 2026. Pass `--skip '^cycles/'` when the base lacks those APIs; the Swift harness and CI detect them from the presence of `Seasons.swift`.

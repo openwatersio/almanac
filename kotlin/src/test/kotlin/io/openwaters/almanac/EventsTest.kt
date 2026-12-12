@@ -127,6 +127,21 @@ internal class EventsTest {
         }
     }
 
+    @Test fun polarSunClimbingThroughAnApparentExtremumStillCrossesTheLevel() {
+        val a = Instant.parse("2026-03-05T00:00:00Z")
+        val b = Instant.parse("2026-03-12T00:00:00Z")
+        val site = Observer(90.0, -124.24)
+        val dawn = sunAltitudeEvents(a, b, Observer(90.0, 0.0), -6.0).single().time
+        for (endUtc in listOf(b, dawn.plusMillis(1))) {
+            val e = sunAltitudeEvents(a, endUtc, site, -6.0).single()
+            assertEquals(AltitudeEventKind.RISING, e.kind)
+            assertTrue(abs(e.time.toEpochMilli() - dawn.toEpochMilli()) < 1000)
+            assertTrue(top("sun", e.time.minusSeconds(1), site).altDeg < -6)
+            assertTrue(top("sun", e.time.plusSeconds(1), site).altDeg > -6)
+            assertEquals(e.time, sunEvents(a, endUtc, site).single { it.kind == SunEventKind.CIVIL_DAWN }.time)
+        }
+    }
+
     @Test fun grazingPairsAndPolarNightAreReportedCorrectly() {
         val site = Observer(70.5, -123.052)
         val day = Instant.parse("2026-05-14T00:00:00Z")
