@@ -5,7 +5,7 @@ import { checkFile, serializeCorpus } from './parity.mjs';
 
 const fixture = name => JSON.parse(readFileSync(new URL('../parity/' + name, import.meta.url), 'utf8'));
 const planets = fixture('planets.json');
-const parades = { heliocentric: [], sky: [], events: [], parades: planets.parades };
+const parades = { heliocentric: [], alignments: [], sky: [], events: [], parades: planets.parades };
 
 test('rejects nonfinite Neptune magnitudes and missing representative times before comparing or writing', () => {
     for (const [field, mutate] of [

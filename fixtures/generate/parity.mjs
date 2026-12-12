@@ -28,7 +28,8 @@ import {
     solarEclipses, solarObscuration, nextSolarEclipse, previousSolarEclipse,
     nextGlobalSolarEclipse, previousGlobalSolarEclipse, globalSolarEclipses,
     solarEclipseAxisPoint, solarEclipseCentralLine,
-    horizonDip, planetHeliocentricPosition, planetPosition, planetAltAz, planetIllumination, planetEvents, planetParades,
+    horizonDip, planetHeliocentricPosition, planetHeliocentricAlignment, planetPosition, planetAltAz,
+    planetIllumination, planetEvents, planetParades,
     sunAltitudeEvents, sunTransits, moonTransits, moonOrientation,
     seasons, moonApsides, earthApsides, equationOfTime,
 } from "../../typescript/dist/index.js";
@@ -329,6 +330,7 @@ function buildMeta(tsCommit, swiftCommit, files) {
             earthApsides: files.cycles.earthApsides.length,
             equationOfTimeSamples: files.cycles.equationOfTime.length,
             planetHeliocentric: files.planets.heliocentric.length,
+            planetAlignments: files.planets.alignments.length,
             planetSky: files.planets.sky.length,
             planetEventWindows: files.planets.events.length,
             planetParadeSearches: files.planets.parades.length,
@@ -421,7 +423,19 @@ function buildPlanets() {
         events.push({ planet: row.planet, observer, heightAboveGroundM, startMs, endMs,
             events: found.map(e => ({ tMs: qEventMs(e.time), kind: e.kind })) });
     }
-    return { heliocentric, sky, events, parades: buildParades() };
+    const alignments = [
+        { planets: names, tMs: MIN_MS },
+        { planets: ['earth'], tMs: -1234 },
+        { planets: ['mars', 'jupiter'], tMs: Date.UTC(2000, 0, 1, 12) },
+        { planets: names.slice(0, 6), tMs: Date.UTC(2020, 6, 14) },
+        { planets: ['neptune', 'saturn', 'mars', 'saturn'], tMs: Date.UTC(2026, 2, 20) },
+        { planets: names, tMs: MAX_MS - 1 },
+    ].map(({ planets, tMs }) => {
+        const arc = planetHeliocentricAlignment(planets, new Date(tMs));
+        return { planets, tMs, spreadDeg: qAngle(arc.spreadDeg),
+            startLongitudeDeg: qAngle(arc.startLongitudeDeg), endLongitudeDeg: qAngle(arc.endLongitudeDeg) };
+    });
+    return { heliocentric, alignments, sky, events, parades: buildParades() };
 }
 
 function buildParades() {
@@ -629,6 +643,7 @@ export function checkFile(rel, fresh, committed) {
         case "planets.json": {
             compareNode("planets", {
                 heliocentric: [{ planet: STRING, tMs: INTEGER, xAu: SCALED, yAu: SCALED, zAu: SCALED }],
+                alignments: [{ planets: [STRING], tMs: INTEGER, spreadDeg: SCALED, startLongitudeDeg: SCALED, endLongitudeDeg: SCALED }],
                 sky: [{ planet: STRING, tMs: INTEGER,
                     position: { raDeg: SCALED, decDeg: SCALED, distanceAu: SCALED },
                     altaz: { azDeg: SCALED, altDeg: SCALED },

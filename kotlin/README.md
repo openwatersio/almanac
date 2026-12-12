@@ -26,7 +26,9 @@ dependencies {
 }
 ```
 
-The independent [`smoke`](smoke) composite build demonstrates source consumption without accessing internal helpers. For `planetParades`, pin a commit that includes the function. The `v0.15.0` tag predates it.
+The independent [`smoke`](smoke) composite build demonstrates source consumption without accessing internal helpers.
+
+For the examples below, pin a commit that includes both `planetHeliocentricAlignment` and `planetParades`. The `v0.15.0` tag predates both functions.
 
 ```kotlin
 import io.openwaters.almanac.*
@@ -42,6 +44,8 @@ val events = sunEvents(start, end, observer, heightAboveGroundM = 2.0)
 val golden = sunAltitudeEvents(start, end, observer, altitudeDeg = 6.0)
 val moon = moonIllumination(start)
 val venus = planetPosition(Planet.VENUS, start)
+val arc = planetHeliocentricAlignment(listOf(Planet.VENUS, Planet.EARTH, Planet.MARS), start)
+val withinQuadrant = arc.spreadDeg <= 90.0
 val parades = planetParades(start, end, observer, minimumPlanets = 3, heightAboveGroundM = 2.0)
 val eclipse = nextGlobalSolarEclipse(start)
 val line = solarEclipseCentralLine(eclipse.peak, stepSeconds = 60)

@@ -34,6 +34,72 @@ final class PlanetsTests: XCTestCase {
         }
     }
 
+    func testSmallestLongitudeArc() {
+        let seam = smallestLongitudeArc([1, 359, 0])
+        XCTAssertEqual(seam.startLongitudeDeg, 359)
+        XCTAssertEqual(seam.endLongitudeDeg, 1)
+        XCTAssertEqual(seam.spreadDeg, 2)
+        let coincident = smallestLongitudeArc([23.5, 23.5])
+        XCTAssertEqual(coincident.startLongitudeDeg, 23.5)
+        XCTAssertEqual(coincident.endLongitudeDeg, 23.5)
+        XCTAssertEqual(coincident.spreadDeg, 0)
+        XCTAssertEqual(smallestLongitudeArc([0, 1e-15]).spreadDeg, 1e-15)
+
+        // Exact ties choose the lowest starting longitude, even for an interior gap.
+        XCTAssertEqual(smallestLongitudeArc([190, 10]).startLongitudeDeg, 10)
+        let tied = smallestLongitudeArc([280, 0, 140])
+        XCTAssertEqual(tied.startLongitudeDeg, 140)
+        XCTAssertEqual(tied.endLongitudeDeg, 0)
+        XCTAssertEqual(tied.spreadDeg, 220)
+    }
+
+    func testAlignmentThresholds() {
+        // A midpoint keeps the same arc shortest just beyond 180°.
+        for limit in [45.0, 90.0, 180.0] {
+            for end in [limit.nextDown, limit, limit.nextUp] {
+                XCTAssertEqual(smallestLongitudeArc([0, limit/2, end]).spreadDeg, end)
+            }
+        }
+    }
+
+    func testHeliocentricAlignmentAgainstJPL() {
+        // The TypeScript test's spherical projection of fixtures/planets/heliocentric.json
+        // puts the shortest arc from Mercury through 0° to Venus at this TT instant.
+        let tt = PositionsTests.ttDaysOf("2100-12-31T23:59:59Z")
+        let arc = planetHeliocentricAlignmentAtTT(Planet.allCases, tt)
+        XCTAssertEqual(arc.startLongitudeDeg, 353.891014156859, accuracy: 1.0/60)
+        XCTAssertEqual(arc.endLongitudeDeg, 244.508143784383, accuracy: 1.0/60)
+        XCTAssertEqual(arc.spreadDeg, 250.617129627524, accuracy: 1.0/60)
+    }
+
+    func testHeliocentricAlignment() throws {
+        let earth = try planetHeliocentricAlignment([.earth], at: supportedMin)
+        XCTAssertEqual(earth.spreadDeg, 0)
+        XCTAssertEqual(earth.startLongitudeDeg, earth.endLongitudeDeg)
+        XCTAssertTrue((0..<360).contains(earth.startLongitudeDeg))
+        let repeated = try planetHeliocentricAlignment(Array(repeating: .earth, count: 10_000), at: supportedMin)
+        XCTAssertEqual(repeated.spreadDeg, earth.spreadDeg)
+        XCTAssertEqual(repeated.startLongitudeDeg, earth.startLongitudeDeg)
+        XCTAssertEqual(repeated.endLongitudeDeg, earth.endLongitudeDeg)
+        let pair = try planetHeliocentricAlignment([.earth, .mars], at: supportedMin)
+        let reordered = try planetHeliocentricAlignment([.mars, .earth, .mars], at: supportedMin)
+        XCTAssertGreaterThan(pair.spreadDeg, 0)
+        XCTAssertEqual(pair.spreadDeg, reordered.spreadDeg)
+        XCTAssertEqual(pair.startLongitudeDeg, reordered.startLongitudeDeg)
+        XCTAssertEqual(pair.endLongitudeDeg, reordered.endLongitudeDeg)
+        XCTAssertThrowsError(try planetHeliocentricAlignment([], at: supportedMin)) { error in
+            guard case AlmanacError.invalidArgument = error else { return XCTFail("\(error)") }
+        }
+        XCTAssertThrowsError(try planetHeliocentricAlignment([.earth], at: Date(timeIntervalSince1970: .nan))) { error in
+            guard case AlmanacError.invalidArgument = error else { return XCTFail("\(error)") }
+        }
+        for time in [supportedMin.addingTimeInterval(-0.001), supportedMax] {
+            XCTAssertThrowsError(try planetHeliocentricAlignment([.earth], at: time)) { error in
+                XCTAssertEqual(error as? AlmanacError, .outOfRange)
+            }
+        }
+    }
+
     func testApparentPositionsAgainstJPL() throws {
         let rows = try Self.load([PositionRow].self, "positions")
         for planet in Self.skyPlanets {
@@ -87,6 +153,11 @@ final class PlanetsTests: XCTestCase {
         }
         for ms in [-1234.9, -0.9, 0.9, 1234.9] {
             let raw = Date(timeIntervalSince1970: ms/1000), clipped = Date(timeIntervalSince1970: ms.rounded(.towardZero)/1000)
+            let group = try planetHeliocentricAlignment(Planet.allCases, at: raw)
+            let expected = try planetHeliocentricAlignment(Planet.allCases, at: clipped)
+            XCTAssertEqual(group.spreadDeg, expected.spreadDeg)
+            XCTAssertEqual(group.startLongitudeDeg, expected.startLongitudeDeg)
+            XCTAssertEqual(group.endLongitudeDeg, expected.endLongitudeDeg)
             for planet in Planet.allCases {
                 let a = try planetHeliocentricPosition(planet, at: raw), b = try planetHeliocentricPosition(planet, at: clipped)
                 XCTAssertEqual(a.xAu, b.xAu); XCTAssertEqual(a.yAu, b.yAu); XCTAssertEqual(a.zAu, b.zAu)

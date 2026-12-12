@@ -117,6 +117,10 @@ final class ParityTests: XCTestCase {
         struct Helio: Codable {
             let planet: String; let tMs: Int64; let xAu: Int64; let yAu: Int64; let zAu: Int64
         }
+        struct Alignment: Codable {
+            let planets: [String]; let tMs: Int64
+            let spreadDeg: Int; let startLongitudeDeg: Int; let endLongitudeDeg: Int
+        }
         struct Illumination: Codable {
             let fraction: Int; let phaseAngleDeg: Int; let magnitude: Int; let elongationDeg: Int
         }
@@ -139,18 +143,27 @@ final class ParityTests: XCTestCase {
             let observer: HorizonRow.Site; let startMs: Int64; let endMs: Int64; let minimumPlanets: Int
             let sunAltitudeDeg: Double; let heightAboveGroundM: Double; let windows: [Parade]
         }
-        let heliocentric: [Helio]; let sky: [Sky]; let events: [Window]; let parades: [Search]
+        let heliocentric: [Helio]; let alignments: [Alignment]
+        let sky: [Sky]; let events: [Window]; let parades: [Search]
     }
 
     func testPlanetReproduction() throws {
         let expected = try Self.load(PlanetsFile.self, "planets.json")
         XCTAssertEqual(Set(expected.heliocentric.map(\.planet)), Set(Planet.allCases.map(\.rawValue)))
+        XCTAssertEqual(Set(expected.alignments.flatMap(\.planets)), Set(Planet.allCases.map(\.rawValue)))
         XCTAssertEqual(Set(expected.sky.map(\.planet)), Set(Planet.allCases.filter { $0 != .earth }.map(\.rawValue)))
         let observer = try Observer(latitudeDeg: 48.4284, longitudeDeg: -123.3656)
         let heliocentric = try expected.heliocentric.map { row in
             let value = try planetHeliocentricPosition(Planet(rawValue: row.planet)!, at: Self.dateFromMs(row.tMs))
             return PlanetsFile.Helio(planet: row.planet, tMs: row.tMs,
                 xAu: Int64((value.xAu * 1e9).rounded()), yAu: Int64((value.yAu * 1e9).rounded()), zAu: Int64((value.zAu * 1e9).rounded()))
+        }
+        let alignments = try expected.alignments.map { row in
+            let planets = try row.planets.map { try XCTUnwrap(Planet(rawValue: $0)) }
+            let arc = try planetHeliocentricAlignment(planets, at: Self.dateFromMs(row.tMs))
+            return PlanetsFile.Alignment(planets: planets.map(\.rawValue), tMs: row.tMs,
+                spreadDeg: Self.qScaled(arc.spreadDeg, 1e6), startLongitudeDeg: Self.qScaled(arc.startLongitudeDeg, 1e6),
+                endLongitudeDeg: Self.qScaled(arc.endLongitudeDeg, 1e6))
         }
         let sky = try expected.sky.map { row in
             let planet = Planet(rawValue: row.planet)!, time = Self.dateFromMs(row.tMs)
@@ -183,10 +196,19 @@ final class ParityTests: XCTestCase {
             return PlanetsFile.Search(observer: row.observer, startMs: row.startMs, endMs: row.endMs, minimumPlanets: row.minimumPlanets,
                                       sunAltitudeDeg: row.sunAltitudeDeg, heightAboveGroundM: row.heightAboveGroundM, windows: windows)
         }
-        let encoded = try JSONEncoder().encode(PlanetsFile(heliocentric: heliocentric, sky: sky, events: events, parades: parades))
+        let encoded = try JSONEncoder().encode(PlanetsFile(heliocentric: heliocentric, alignments: alignments,
+                                                          sky: sky, events: events, parades: parades))
         let actual = try JSONDecoder().decode(PlanetsFile.self, from: encoded)
         for (a, b) in zip(actual.heliocentric, expected.heliocentric) {
             for (x, y) in zip([a.xAu, a.yAu, a.zAu], [b.xAu, b.yAu, b.zAu]) { XCTAssertLessThanOrEqual(abs(x - y), 5) }
+        }
+        XCTAssertEqual(actual.alignments.count, expected.alignments.count)
+        for (a, b) in zip(actual.alignments, expected.alignments) {
+            XCTAssertEqual(a.planets, b.planets)
+            XCTAssertEqual(a.tMs, b.tMs)
+            XCTAssertLessThanOrEqual(abs(a.spreadDeg - b.spreadDeg), 5)
+            XCTAssertLessThanOrEqual(abs(a.startLongitudeDeg - b.startLongitudeDeg), 5)
+            XCTAssertLessThanOrEqual(abs(a.endLongitudeDeg - b.endLongitudeDeg), 5)
         }
         for (a, b) in zip(actual.sky, expected.sky) {
             let x = [a.position.raDeg, a.position.decDeg, a.position.distanceAu, a.altaz.azDeg, a.altaz.altDeg,
