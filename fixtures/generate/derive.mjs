@@ -1047,7 +1047,13 @@ function derivePlanets(dates, requests) {
   const planets = ["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"];
   const heliocentric = [], positions = [], altaz = [], illumination = [], events = [];
   const names = [];
-  function rows(name, vector, expected) {
+  // The 30-day run and the boundary request share exactly the first TT sample.
+  const grid = [];
+  for (let t = Date.UTC(1950, 0, 1); t <= Date.UTC(2100, 11, 31); t += 30 * 86400000) {
+    grid.push(new Date(t).toISOString().replace(".000Z", "Z"));
+  }
+  const edges = [grid[0], "2100-12-31T23:59:59Z"];
+  function rows(name, vector, times) {
     names.push(name);
     const text = raw(name);
     if (vector) {
@@ -1060,21 +1066,27 @@ function derivePlanets(dates, requests) {
       assert.match(text, /Date__\(TT\)__.*R\.A\._\(a-appar\)_DEC\..*APmag.*Illu%.*delta.*S-O-T.*S-T-O/, `${name}: wrong observer columns or time scale`);
     }
     const parsed = parseRawRows(text);
-    assert.ok(expected === 2 ? parsed.length === 2 : parsed.length >= 1830, `${name}: unexpected row count`);
-    for (const row of parsed) {
+    assert.equal(parsed.length, times.length, `${name}: unexpected row count`);
+    for (const [i, row] of parsed.entries()) {
+      assert.equal(row.time, times[i], `${name}: unexpected TT at row ${i + 1}`);
       assert.equal(row.nums.length, vector ? 3 : 9, `${name}: unexpected numeric columns at ${row.time}`);
       assert.ok(row.nums.every(Number.isFinite), `${name}: non-finite value`);
     }
     return parsed;
   }
+  function planetGrid(planet, vector) {
+    const base = `planet-${planet}`;
+    const coarse = rows(base + (vector ? "-helio" : "-coarse"), vector, grid);
+    const [first, last] = rows(base + (vector ? "-helio-boundaries" : "-boundaries"), vector, edges);
+    assert.deepEqual(first, coarse[0], `${base}: conflicting samples at ${first.time}`);
+    return [...coarse, last];
+  }
   for (const planet of planets) {
-    const helio = [...rows(`planet-${planet}-helio`, true), ...rows(`planet-${planet}-helio-boundaries`, true, 2)];
-    for (const { time, nums } of new Map(helio.map(r => [r.time, r])).values()) {
+    for (const { time, nums } of planetGrid(planet, true)) {
       heliocentric.push({ planet, tt: time, xAu: nums[0], yAu: nums[1], zAu: nums[2] });
     }
     if (planet === "earth") continue;
-    const coarse = [...rows(`planet-${planet}-coarse`, false), ...rows(`planet-${planet}-boundaries`, false, 2)];
-    for (const { time, nums } of new Map(coarse.map(r => [r.time, r])).values()) {
+    for (const { time, nums } of planetGrid(planet, false)) {
       assert.ok(nums[0] >= 0 && nums[0] <= 360 && Math.abs(nums[1]) <= 90 && nums[5] > 0, `${planet}: invalid position`);
       positions.push({ planet, tt: time, raDeg: nums[0], decDeg: nums[1], distanceAu: nums[5] });
       illumination.push({ planet, tt: time, magnitude: nums[2], fraction: nums[4]/100, elongationDeg: nums[7], phaseAngleDeg: nums[8] });

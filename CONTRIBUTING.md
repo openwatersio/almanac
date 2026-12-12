@@ -47,6 +47,7 @@ Review these locations in every change series that affects supported languages, 
 ## Astronomy constraints
 
 - Coarse position fixtures carry TT values. Delta-T projections differ between Espenak–Meeus and the frozen Horizons values by about 5.9 seconds today and 134 seconds at 2100. Roughly 6 seconds in a current UT event comparison is the Delta-T model floor. USNO grid rows after 2050 assert scatter about a per-date mean for the same reason.
+- `typescript/test/planets.test.ts` checks [heliocentric alignment](docs/CONTRACT.md#heliocentric-planetary-alignment) against JPL Horizons at TT. Keep its spherical conversion and exhaustive choice of starting longitude independent of the library's vector rotation and gap search.
 - USNO's solar eclipse local-circumstances endpoint only answers for eclipses between 2001 and 2026, despite advertising 1800 to 2050. Outside that range it returns a 500, and inside it a 400 when the eclipse is not visible from the requested place — so a 400 is an answer, not a malformed request. Pick fixture dates inside the window.
 - `moonPhaseDeg` takes TT days. Passing UT compiles and shifts the result by about 35 arcseconds.
 - `FLAT_CYCLE_LATITUDE_DEG = 85` prevents rise and set events from disappearing when the altitude cycle flattens. Keep the brute-force flattening-band oracle test in all three ports.

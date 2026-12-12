@@ -1,8 +1,9 @@
 import { it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { planetHeliocentricPosition, planetPosition, planetAltAz, planetIllumination, planetEvents, horizonDip, type Planet } from '../src/index.js';
+import { planetHeliocentricPosition, planetHeliocentricAlignment, planetPosition, planetAltAz, planetIllumination,
+    planetEvents, horizonDip, AlmanacOutOfRangeError, type HeliocentricAlignment, type HeliocentricPosition, type Planet } from '../src/index.js';
 import { planetHelioVector, planetGeoVectorEqj } from '../src/planetModels.js';
-import { planetApparentAtTT, planetIlluminationAtTT } from '../src/planets.js';
+import { planetApparentAtTT, planetHeliocentricAlignmentAtTT, planetIlluminationAtTT, smallestLongitudeArc } from '../src/planets.js';
 import { earthHelioVector } from '../src/sun.js';
 import { ttDays, ttDaysFromUt, utDays } from '../src/time.js';
 import { topoAltAzUnrefracted } from '../src/transforms.js';
@@ -27,6 +28,86 @@ it('heliocentric vectors agree with Sun-centered JPL TT evidence within 1e-3 AU'
             const p = planetHelioVector(planet, ttOf(row.tt));
             expect(Math.hypot(p.x-row.xAu, p.y-row.yAu, p.z-row.zAu), `${planet} @ ${row.tt}`).toBeLessThan(1e-3);
         }
+    }
+});
+
+// Independent spherical conversion using J2000 mean obliquity (ERFA obl06).
+function eclipticLongitude({ xAu, yAu, zAu }: HeliocentricPosition) {
+    const ra = Math.atan2(yAu, xAu), dec = Math.atan2(zAu, Math.hypot(xAu, yAu));
+    const tilt = 84381.406 / 3600 * Math.PI / 180;
+    const y = Math.sin(ra) * Math.cos(tilt) + Math.tan(dec) * Math.sin(tilt);
+    return (Math.atan2(y, Math.cos(ra)) * 180 / Math.PI + 360) % 360;
+}
+
+it('matches the shortest arc across all eight JPL vectors at each TT sample', () => {
+    const samples = new Map<string, Map<Planet, number>>();
+    for (const row of load('heliocentric')) {
+        if (!samples.has(row.tt)) samples.set(row.tt, new Map());
+        const sample = samples.get(row.tt)!;
+        if (sample.has(row.planet)) throw new Error(`duplicate ${row.planet} at ${row.tt}`);
+        sample.set(row.planet, eclipticLongitude(row));
+    }
+    expect(samples.size).toBe(1840);
+    for (const [tt, sample] of samples) {
+        expect(sample.size, tt).toBe(planets.length);
+        const longitudes = planets.map(planet => sample.get(planet)!);
+        // Try each possible start and measure how far it must reach to contain every planet.
+        const candidates = longitudes.map(start => {
+            const offsets = longitudes.map(lon => (lon - start + 360) % 360);
+            const spread = Math.max(...offsets);
+            return { start, end: longitudes[offsets.indexOf(spread)], spread };
+        });
+        const expected = candidates.sort((a, b) => a.spread - b.spread)[0];
+        const arc = planetHeliocentricAlignmentAtTT(planets, ttOf(tt));
+        const error = (a: number, b: number) => Math.abs((a - b + 540) % 360 - 180);
+        expect(error(arc.startLongitudeDeg, expected.start), tt).toBeLessThan(1/60);
+        expect(error(arc.endLongitudeDeg, expected.end), tt).toBeLessThan(1/60);
+        expect(Math.abs(arc.spreadDeg - expected.spread), tt).toBeLessThan(1/60);
+    }
+});
+
+it('takes the complement of the largest gap and breaks ties by lowest start longitude', () => {
+    expect(smallestLongitudeArc([1, 359, 0])).toEqual({ spreadDeg: 2, startLongitudeDeg: 359, endLongitudeDeg: 1 });
+    expect(smallestLongitudeArc([17, 17, 17])).toEqual({ spreadDeg: 0, startLongitudeDeg: 17, endLongitudeDeg: 17 });
+    expect(smallestLongitudeArc([0, 1e-15]).spreadDeg).toBe(1e-15);
+    expect(smallestLongitudeArc([200, 20])).toEqual({ spreadDeg: 180, startLongitudeDeg: 20, endLongitudeDeg: 200 });
+    expect(smallestLongitudeArc([280, 0, 140])).toEqual({ spreadDeg: 220, startLongitudeDeg: 140, endLongitudeDeg: 0 });
+});
+
+it('preserves exact thresholds and the values immediately on either side', () => {
+    for (const limit of [45, 90, 180]) {
+        const step = 2 ** (Math.floor(Math.log2(limit)) - 52);
+        for (const end of [limit - step, limit, limit + step]) {
+            // A midpoint keeps the chosen arc shortest even just above 180°.
+            expect(smallestLongitudeArc([0, limit/2, end]).spreadDeg).toBe(end);
+        }
+    }
+});
+
+it('projects the public geometric vectors onto the fixed J2000 ecliptic and counts each planet once', () => {
+    for (const time of [new Date('1950-01-01'), new Date(-1234.9), new Date('2100-12-31T23:59:59.999Z')]) {
+        for (const planet of planets) {
+            const arc: HeliocentricAlignment = planetHeliocentricAlignment([planet], time);
+            expect(arc.spreadDeg).toBe(0);
+            expect(arc.startLongitudeDeg).toBe(arc.endLongitudeDeg);
+            expect(arc.startLongitudeDeg).toBeCloseTo(eclipticLongitude(planetHeliocentricPosition(planet, time)), 10);
+        }
+        const group = ['mars', 'earth', 'venus', 'mars'] as const;
+        expect(planetHeliocentricAlignment(group, time)).toEqual(planetHeliocentricAlignment(['venus', 'earth', 'mars'], time));
+    }
+});
+
+it('rejects empty or invalid planet lists and checks the time even for one planet', () => {
+    const time = new Date('2026-03-20');
+    const overridden: Planet[] = ['earth'];
+    overridden[Symbol.iterator] = () => [][Symbol.iterator]();
+    expect(planetHeliocentricAlignment(overridden, time)).toEqual(planetHeliocentricAlignment(['earth'], time));
+    for (const invalid of [[], ['earth', 'pluto'], [null], [undefined], [Symbol()], [Object.create(null)], 'mars', null]) {
+        expect(() => planetHeliocentricAlignment(invalid as Planet[], time)).toThrow(RangeError);
+    }
+    expect(() => planetHeliocentricAlignment(['earth'], new Date(NaN))).toThrow(RangeError);
+    for (const date of ['1949-12-31T23:59:59.999Z', '2101-01-01T00:00:00Z']) {
+        expect(() => planetHeliocentricAlignment(['earth'], new Date(date))).toThrow(AlmanacOutOfRangeError);
     }
 });
 
