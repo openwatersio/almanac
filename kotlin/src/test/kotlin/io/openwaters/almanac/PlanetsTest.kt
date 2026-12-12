@@ -1,6 +1,7 @@
 package io.openwaters.almanac
 
 import java.time.Instant
+import java.util.Collections
 import kotlin.math.*
 import kotlin.test.*
 import kotlinx.serialization.json.*
@@ -9,6 +10,59 @@ internal fun JsonObject.planet(): Planet = Planet.entries.single { it.toString()
 
 internal class PlanetsTest {
     private val victoria = Observer(48.4284, -123.3656)
+
+    @Test fun smallestArcHandlesWraparoundCoincidenceAndTiedGaps() {
+        assertEquals(HeliocentricAlignment(2.0, 359.0, 1.0), smallestLongitudeArc(listOf(1.0, 359.0, 0.0)))
+        assertEquals(HeliocentricAlignment(0.0, 17.5, 17.5), smallestLongitudeArc(listOf(17.5, 17.5)))
+        assertEquals(HeliocentricAlignment(180.0, 15.0, 195.0), smallestLongitudeArc(listOf(195.0, 15.0)))
+        assertEquals(HeliocentricAlignment(200.0, 170.0, 10.0), smallestLongitudeArc(listOf(10.0, 170.0, 330.0)))
+        assertEquals(1e-15, smallestLongitudeArc(listOf(0.0, 1e-15)).spreadDeg)
+    }
+
+    @Test fun spreadPreservesBothSidesOfEachThreshold() {
+        for (threshold in listOf(45.0, 90.0, 180.0)) {
+            for (end in listOf(threshold.nextDown(), threshold, threshold.nextUp())) {
+                val arc = smallestLongitudeArc(listOf(0.0, threshold / 2, end))
+                assertEquals(end, arc.spreadDeg)
+            }
+        }
+    }
+
+    @Test fun alignmentAcceptsEarthIgnoresDuplicatesAndChecksTheInstant() {
+        val earth = listOf(Planet.EARTH)
+        val single = planetHeliocentricAlignment(earth, defaultSupportedStart)
+        assertEquals(0.0, single.spreadDeg)
+        assertEquals(single.startLongitudeDeg, single.endLongitudeDeg)
+        assertEquals(single, planetHeliocentricAlignment(earth + earth, defaultSupportedStart.minusNanos(1)))
+        val planets = Planet.entries
+        val last = defaultSupportedEnd.minusMillis(1)
+        assertEquals(planetHeliocentricAlignment(planets, last),
+            planetHeliocentricAlignment(planets.reversed() + earth, defaultSupportedEnd.minusNanos(1)))
+        assertFailsWith<IllegalArgumentException> { planetHeliocentricAlignment(emptyList(), Instant.EPOCH) }
+        for (time in listOf(defaultSupportedStart.minusMillis(1), defaultSupportedEnd)) {
+            assertFailsWith<AlmanacOutOfRangeException> { planetHeliocentricAlignment(earth, time) }
+        }
+    }
+
+    @Test fun alignmentHandlesLargeDuplicateListsAndRejectsNullElementsFromJava() {
+        val repeated = Collections.nCopies(1_000_000, Planet.EARTH)
+        assertEquals(planetHeliocentricAlignment(listOf(Planet.EARTH), Instant.EPOCH),
+            planetHeliocentricAlignment(repeated, Instant.EPOCH))
+        @Suppress("UNCHECKED_CAST")
+        val withNull = (Planet.entries + null) as List<Planet>
+        assertFailsWith<IllegalArgumentException> { planetHeliocentricAlignment(withNull, Instant.EPOCH) }
+    }
+
+    @Test fun alignmentCrossingZeroMatchesHorizonsAtFinalSample() {
+        // The spherical calculation in the TypeScript test projects the final
+        // fixtures/planets/heliocentric.json vectors from Mercury through 0° to Venus.
+        // The label is already TT, so utDays gives the J2000 offset without adding Delta-T.
+        val tt = utDays(Instant.parse("2100-12-31T23:59:59Z"))
+        val arc = planetHeliocentricAlignmentAtTT(Planet.entries, tt)
+        near(arc.startLongitudeDeg, 353.891014156859, 1.0 / 60)
+        near(arc.endLongitudeDeg, 244.508143784383, 1.0 / 60)
+        near(arc.spreadDeg, 250.617129627524, 1.0 / 60)
+    }
 
     @Test fun heliocentricVectorsMatchHorizonsAtSupportedEdges() {
         val rows = fixture("planets/heliocentric").jsonArray.map { it.obj() }

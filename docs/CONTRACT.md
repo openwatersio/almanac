@@ -70,6 +70,7 @@ The functions have the same names and semantics in all three ports. TypeScript r
 | `horizonDip(observer, heightAboveGroundM)` | Observer and eye height above the unobstructed surface | Signed apparent horizon altitude in degrees from the horizontal plane, including Earth shape and terrestrial refraction; zero at ground level and negative when elevated. Height is in `[0, 10000]` meters and ground elevation (`elevationM - heightAboveGroundM`) in `[-500, 10000]` meters. |
 | `sunPosition(time)` | Instant | Geocentric apparent `raDeg`, `decDeg`, and `distanceAu` on the equator of date. |
 | `planetHeliocentricPosition(planet, time)` | Planet and instant | Geometric Sun-centered `HeliocentricPosition` with `xAu`, `yAu`, `zAu`; includes Earth. |
+| `planetHeliocentricAlignment(planets, time)` | Nonempty array of planets (a list in Kotlin) and an instant. Earth is allowed. | [`HeliocentricAlignment`](#heliocentric-planetary-alignment) with `spreadDeg`, `startLongitudeDeg`, and `endLongitudeDeg` on the fixed J2000 mean ecliptic. |
 | `planetPosition(planet, time)` | Planet other than Earth and instant | Apparent geocentric `PlanetPosition` with `raDeg`, `decDeg`, and light-time `distanceAu`. |
 | `planetAltAz(planet, time, observer)` | Planet other than Earth, instant, and observer | Refracted topocentric `azDeg` and `altDeg`. |
 | `planetIllumination(planet, time)` | Planet other than Earth and instant | `PlanetIllumination`: `fraction` in `[0, 1]`, `phaseAngleDeg` in `[0, 180]`, approximate airless `magnitude`, and apparent `elongationDeg` in `[0, 180]`. |
@@ -115,6 +116,14 @@ A global solar eclipse has `kind`, `peak`, `axisDistanceKm`, `latitudeDeg`, `lon
 
 An axis point has `time`, `latitudeDeg`, `longitudeDeg`, `kind`, and `obscuration`, with the same meanings as a global solar eclipse's ground point; kind is `total` or `annular`, never `partial`, and can change along a hybrid path; Swift gives it a two-case `SolarEclipseAxisKind`. A central line's first and last points are the ground contacts, and the points between fall on every whole multiple of the step.
 
+### Heliocentric planetary alignment
+
+The arc covers the planets' geometric longitudes as seen from the Sun. Almanac projects the vectors from `planetHeliocentricPosition` onto the fixed J2000 mean ecliptic, with longitude zero at the J2000 mean equinox. It applies the [equatorial-to-ecliptic rotation](https://github.com/cosinekitty/astronomy/blob/865d3da7d8112bbc7911238052c6af4aaf877181/source/js/astronomy.ts#L6911-L6931) using Almanac's mean obliquity at J2000, [84,381.406 arcseconds](https://github.com/liberfa/erfa/blob/1a8044cde5b7763295d472a6443387239127c6c8/src/obl06.c#L52-L66). The projection discards latitude and distance. A small spread alone cannot establish three-dimensional collinearity or visibility from Earth.
+
+Both endpoints are in `[0°, 360°)`. The arc runs in increasing longitude from `startLongitudeDeg` to `endLongitudeDeg` and crosses 0° if the start is greater than the end. Its width, `spreadDeg`, is 360° minus the largest gap between consecutive sorted longitudes, including the gap across 0°. Exact ties select the arc with the lowest starting longitude. Near a tie the endpoints can change abruptly even when the spread barely changes.
+
+Order and repeated planets have no effect. A single planet or coincident longitudes give equal endpoints and zero spread. An empty list or an unknown planet is an invalid argument. For an inclusive limit, compare the unrounded spread directly, for example `spreadDeg <= 90` for a quadrant.
+
 ### Tidal astronomy
 
 Each `TidalArgument` has a `value` in degrees and a `speed` in degrees per hour. The mean arguments are lunar longitude `s`, solar longitude `h`, lunar perigee `p`, ascending lunar node `N`, solar perigee `pp`, terrestrial obliquity `omega`, and lunar inclination `i`. The constant argument is `90` (`ninety` in Swift and Kotlin). The rate of each mean argument is the derivative of its polynomial at the given instant.
@@ -156,6 +165,7 @@ When the axis misses the ellipsoid, the point of greatest eclipse is found in th
 External fixtures determine physical correctness. Committed raw responses preserve the source evidence, while generator scripts derive the test data offline. Fixture metadata records the source, request, and retrieval date.
 
 - Sun and Moon positions and distances use JPL Horizons across the supported interval. Coarse files are TT-labeled; dense current-era files exercise the public UT1-like API.
+- For heliocentric alignment, the [TypeScript test](../typescript/test/planets.test.ts) converts the [JPL Horizons vectors](../fixtures/planets/heliocentric.json) through right ascension and declination and tries every planet as the start of the arc. It checks both endpoints and the spread for all eight planets together at each of 1,840 TT samples. Swift and Kotlin check the final sample and reproduce the shared alignment cases.
 - Fixed-star apparent places and horizontal positions use J2000 catalog coordinates from SIMBAD and the USNO celestial-navigation almanac's Greenwich hour angle, declination, altitude, and azimuth. Greenwich hour angle is `greenwichSiderealTime` minus `starPosition`'s right ascension, so those rows check sidereal time too. Star places and sidereal time also match pinned Astronomy Engine 2.1.19 references in the migration tests to within a milliarcsecond.
 - Rise, set, twilight, and phase events use USNO data. Nautical and astronomical twilight also use a dedicated one-minute Horizons altitude grid because the USNO daily service reports only civil twilight.
 - Sun altitude events use the same airless one-minute Horizons grid at `+6°`, `-0.3°`, `-4°`, and `-8°`, at Victoria, 60°N, 20°N, and 70.5°N. The 70.5°N days put the Sun's daily extremum within hundredths of a degree of `+6°`, `-0.3°`, and `-4°` next to days with no crossing, and every grid block must return each crossing once and nothing else. A one-minute brute-force scan at 88.5°N covers the flattening band.
@@ -182,6 +192,7 @@ The test suites enforce these physical tolerances:
 | Moon distance | 70 kilometers |
 | Planet angular position and altitude/azimuth | 1 arcminute |
 | Planet Sun-centered vectors and Earth-based range | `1e-3` AU |
+| Heliocentric alignment endpoints and spread on the eight-planet Horizons grid | 1 arcminute |
 | Planet illumination fraction | 0.01 |
 | Planet solar elongation | 1 arcminute |
 | Planet visual magnitude, except extreme Venus crescents | 0.3 |

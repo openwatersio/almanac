@@ -25,6 +25,9 @@ try {
     assert.equal(tidal['90'].value, 90);
     assert.ok(Number.isFinite(tidal['T+h-s'].speed));
     assert.equal(tidal.nu.speed, null);
+    const arc = almanac.planetHeliocentricAlignment(['earth', 'mars'], date);
+    assert.ok(arc.startLongitudeDeg > arc.endLongitudeDeg);
+    assert.ok(arc.spreadDeg > 90 && arc.spreadDeg < 180);
     const { fraction, phase } = almanac.moonIllumination(date);
     assert.ok(fraction >= 0 && fraction <= 1);
     assert.ok(phase >= 0 && phase < 1);

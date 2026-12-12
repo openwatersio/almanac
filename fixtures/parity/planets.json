@@ -8961,6 +8961,85 @@
       "zAu": 3322729177
     }
   ],
+  "alignments": [
+    {
+      "planets": [
+        "mercury",
+        "venus",
+        "earth",
+        "mars",
+        "jupiter",
+        "saturn",
+        "uranus",
+        "neptune"
+      ],
+      "tMs": -631152000000,
+      "spreadDeg": 243950529,
+      "startLongitudeDeg": 312171048,
+      "endLongitudeDeg": 196121576
+    },
+    {
+      "planets": [
+        "earth"
+      ],
+      "tMs": -1234,
+      "spreadDeg": 0,
+      "startLongitudeDeg": 100579789,
+      "endLongitudeDeg": 100579789
+    },
+    {
+      "planets": [
+        "mars",
+        "jupiter"
+      ],
+      "tMs": 946728000000,
+      "spreadDeg": 36846860,
+      "startLongitudeDeg": 359448476,
+      "endLongitudeDeg": 36295336
+    },
+    {
+      "planets": [
+        "mercury",
+        "venus",
+        "earth",
+        "mars",
+        "jupiter",
+        "saturn"
+      ],
+      "tMs": 1594684800000,
+      "spreadDeg": 31442747,
+      "startLongitudeDeg": 291744503,
+      "endLongitudeDeg": 323187251
+    },
+    {
+      "planets": [
+        "neptune",
+        "saturn",
+        "mars",
+        "saturn"
+      ],
+      "tMs": 1773964800000,
+      "spreadDeg": 32065846,
+      "startLongitudeDeg": 332110925,
+      "endLongitudeDeg": 4176771
+    },
+    {
+      "planets": [
+        "mercury",
+        "venus",
+        "earth",
+        "mars",
+        "jupiter",
+        "saturn",
+        "uranus",
+        "neptune"
+      ],
+      "tMs": 4133980799999,
+      "spreadDeg": 250610809,
+      "startLongitudeDeg": 353901035,
+      "endLongitudeDeg": 244511844
+    }
+  ],
   "sky": [
     {
       "planet": "mercury",

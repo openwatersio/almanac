@@ -14,6 +14,7 @@ Almanac provides the same offline Sun, Moon, planet, and fixed-star calculations
 - Apparent horizon dip from eye height above an unobstructed surface, including terrestrial refraction, with height-aware rise/set and local eclipse visibility.
 - Apparent Earth-based positions, altitude/azimuth, point-center rise/set, illumination, approximate visual magnitude, and solar elongation for Mercury, Venus, Mars, Jupiter, Saturn, Uranus, and Neptune.
 - Geometric Sun-centered positions for those seven planets and Earth in fixed J2000 equatorial coordinates, for a solar-system view.
+- [Heliocentric planetary alignment](CONTRACT.md#heliocentric-planetary-alignment) at an instant, measured by the smallest arc containing the selected planets on the J2000 mean ecliptic.
 - Moon illumination, phase angle, named phase, waxing or waning state, and quarter-phase events.
 - Equinoxes and solstices, lunar perigees and apogees, and Earth's perihelion and aphelion, each with its distance, and the equation of time.
 - Lunar eclipse next, previous, and range searches, including eclipse kind, magnitudes, contact times, and geometric local visibility.
@@ -29,7 +30,7 @@ The default supported interval is `1950-01-01T00:00Z ≤ t < 2101-01-01T00:00Z`.
 ## Boundaries
 
 - A solar eclipse's path width and limits, hybrid as a kind, eclipse magnitude, and safe-viewing guidance remain outside the public API until a consumer needs them. The global `kind` describes the shadow axis's ground intersection: an axis that misses the Earth returns `partial`, including non-central eclipses cataloged as total or annular. Use the observer-specific search for the kind seen at a place.
-- Pluto, planetary transits, libration, and constellations remain outside the current scope. Earth is accepted by heliocentric positions and rejected by Earth-based planetary queries.
+- Pluto, planetary transits, libration, and constellations remain outside the current scope. Heliocentric positions and alignment accept Earth. Earth-based planetary queries reject it.
 - Planet viewing windows are a consumer policy combining altitude above the apparent horizon, Sun altitude, elongation, and magnitude. These quantities do not promise actual naked-eye visibility. Venus's extreme-crescent brightness model differs from Horizons by up to 0.75 magnitudes in the shared evidence; see the [accuracy contract](CONTRACT.md).
 - Almanac does not ship a star catalog because runtime data files are outside its design. `starPosition` and `starAltAz` take the J2000 coordinates a consumer already carries.
 - Star positions omit proper motion and stellar parallax. Parallax is under an arcsecond for every star. Proper motion is not small at sight-reduction precision: by 2026 a J2000 catalog position is more than 0.1 arcminute off for navigational stars moving faster than about 230 milliarcseconds a year, among them Vega, Fomalhaut, Capella, Pollux, Altair, Procyon, and Sirius. Arcturus is about a full arcminute off, and Rigil Kentaurus, the fastest, about 1.6 arcminutes. A caller that needs those stars at that precision propagates its catalog's proper motion to the date of interest and passes the result, still referred to the J2000 equator and equinox, because the library precesses from J2000.
