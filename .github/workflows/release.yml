@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
         with: { node-version-file: mise.toml }
+      - run: node --test fixtures/generate/event-grid.test.mjs
       - run: node fixtures/generate/derive.mjs --check
   typescript:
     runs-on: ubuntu-latest
@@ -31,6 +32,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - run: node --test ../fixtures/generate/parity.test.mjs
       - run: node ../fixtures/generate/parity.mjs --check "$GITHUB_SHA" "$GITHUB_SHA"
   swift:
     runs-on: ubuntu-latest

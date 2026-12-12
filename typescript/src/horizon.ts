@@ -4,6 +4,7 @@ import { DEG2RAD, RAD2DEG, EARTH_FLATTENING, EARTH_EQUATORIAL_RADIUS_KM } from '
 /** Apparent horizon altitude below the horizontal plane; eye height is measured above the unobstructed surface. */
 export function horizonDip(observer: Observer, heightAboveGroundM: number): number {
     assertObserver(observer);
+    if (!Number.isFinite(heightAboveGroundM)) throw new RangeError('invalid eye height');
     const elevation = observer.elevationM ?? 0;
     const ground = elevation - heightAboveGroundM;
     if (!(heightAboveGroundM >= 0 && heightAboveGroundM <= 10000) || !(ground >= -500 && ground <= 10000))

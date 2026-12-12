@@ -127,6 +127,21 @@ internal class EventsTest {
         }
     }
 
+    @Test fun polarSunClimbingThroughAnApparentExtremumStillCrossesTheLevel() {
+        val a = Instant.parse("2026-03-05T00:00:00Z")
+        val b = Instant.parse("2026-03-12T00:00:00Z")
+        val site = Observer(90.0, -124.24)
+        val dawn = sunAltitudeEvents(a, b, Observer(90.0, 0.0), -6.0).single().time
+        for (endUtc in listOf(b, dawn.plusMillis(1))) {
+            val e = sunAltitudeEvents(a, endUtc, site, -6.0).single()
+            assertEquals(AltitudeEventKind.RISING, e.kind)
+            assertTrue(abs(e.time.toEpochMilli() - dawn.toEpochMilli()) < 1000)
+            assertTrue(top("sun", e.time.minusSeconds(1), site).altDeg < -6)
+            assertTrue(top("sun", e.time.plusSeconds(1), site).altDeg > -6)
+            assertEquals(e.time, sunEvents(a, endUtc, site).single { it.kind == SunEventKind.CIVIL_DAWN }.time)
+        }
+    }
+
     @Test fun grazingPairsAndPolarNightAreReportedCorrectly() {
         val site = Observer(70.5, -123.052)
         val day = Instant.parse("2026-05-14T00:00:00Z")
@@ -245,6 +260,35 @@ internal class EventsTest {
         assertTrue(sunAltitudeEvents(start,end,victoria,-90.0).isEmpty())
         val boundaryUt = utDays(Instant.ofEpochMilli(SUPPORTED_MIN))
         near(quantizedUt(boundaryUt - 0.0000003/86400), boundaryUt, 1e-9)
+    }
+
+    @Test fun eachReportedCrossingSurvivesClippingToItsMillisecond() {
+        fun checkWindow(
+            body: String, from: Instant, to: Instant, crossings: (Instant, Instant) -> List<Pair<Instant, String>>
+        ) {
+            val all = crossings(from, to)
+            assertTrue(all.isNotEmpty(), body)
+            for (event in all) {
+                val t = event.first
+                val next = t.plusMillis(1)
+                assertTrue(crossings(t.minusMillis(1), t).isEmpty(), "$body $event")
+                assertEquals(listOf(event), crossings(t, next), body)
+                assertTrue(crossings(next, t.plusSeconds(1)).isEmpty(), "$body $event")
+            }
+        }
+        val site = Observer(48.4284, -123.3656, 100.0)
+        for (body in listOf("sun", "moon")) {
+            checkWindow(body, start, end) { a, b -> events(body, a, b, site).filter { it.second != "transit" } }
+        }
+        val polar = Observer(89.0, -123.3656)
+        val march = Instant.parse("1960-03-01T00:00:00Z")
+        val april = Instant.parse("1960-04-01T00:00:00Z")
+        checkWindow("mercury", march, april) { a, b ->
+            planetEvents(Planet.MERCURY, a, b, polar).map { it.time to it.kind.toString() }
+        }
+        checkWindow("sun at -4.5 degrees", march, april) { a, b ->
+            sunAltitudeEvents(a, b, polar, -4.5).map { it.time to it.kind.toString() }
+        }
     }
 
     @Test fun heightChangesOnlyHorizonCrossingsAndTransitsAgree() {

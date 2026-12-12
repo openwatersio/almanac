@@ -11,10 +11,8 @@ import Foundation
 //
 // INTERNAL: not part of the curated public API (see Positions.swift).
 //
-// Deviation from TS: upstream's `e_tilt` (and the TS port) keep a one-entry
-// cache that answers any instant within 1e-6 days of the cached one. Swift's
-// `InstantCache` answers only the exact instant, so a result never depends on
-// what was computed before it — same math, same op order.
+// Upstream's `e_tilt` reuses values within 1e-6 days. All three ports key
+// the cache on exact instants to keep adjacent millisecond probes independent.
 
 /** UPSTREAM: constants, astronomy.ts lines 42-72 and 123-140. */
 let DEG2RAD = 0.017453292519943296

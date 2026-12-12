@@ -103,7 +103,8 @@ private val tiltCache = ThreadLocal.withInitial { TiltCache() }
 internal fun earthTilt(tt: Double): EarthTilt {
     val cache = tiltCache.get()
     val previous = cache.tilt
-    if (previous != null && abs(cache.tt - tt) <= 1.0e-6) return previous
+    // Adjacent millisecond probes must be independent of their evaluation order.
+    if (previous != null && cache.tt == tt) return previous
     val nut = iau2000b(tt)
     val meanOb = meanObliquityDeg(tt)
     val tilt = EarthTilt(nut.dpsi, nut.deps, nut.dpsi * cos(meanOb * DEG2RAD) / 15, meanOb, meanOb + nut.deps / 3600)

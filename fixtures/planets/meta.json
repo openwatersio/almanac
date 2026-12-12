@@ -241,6 +241,10 @@
     {
       "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&ANG_FORMAT=%27DEG%27&TIME_DIGITS=%27SECONDS%27&COMMAND=%27899%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-123.3656%2C85.5%2C0%27&QUANTITIES=%274%27&START_TIME=%272026-03-20%27&STOP_TIME=%272026-03-22%27&STEP_SIZE=%271m%27&APPARENT=%27AIRLESS%27",
       "retrieved": "2026-10-09"
+    },
+    {
+      "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&ANG_FORMAT=%27DEG%27&TIME_DIGITS=%27SECONDS%27&COMMAND=%2710%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-123.3656%2C48.4284%2C0%27&QUANTITIES=%274%27&START_TIME=%272026-03-20%27&STOP_TIME=%272026-03-22%27&STEP_SIZE=%271m%27&APPARENT=%27AIRLESS%27",
+      "retrieved": "2026-08-28"
     }
   ],
   "heliocentric": {
@@ -289,5 +293,11 @@
     "toleranceSeconds": 60,
     "method": "Linear interpolation of committed JPL AIRLESS one-minute altitudes at pinned horizonDip minus 34/60 degrees; point centers, no semidiameter.",
     "grazingCases": "grazing-cases.json contains model-selected inputs only, not expected outputs. Tests independently scan at one-minute steps to check solver completeness."
+  },
+  "parades": {
+    "timeScale": "UT",
+    "gridStepSeconds": 60,
+    "toleranceSeconds": 60,
+    "method": "Intersect the seven Victoria AIRLESS planet grids at 100 m elevation and zero eye height with the sea-level Sun grid at the same coordinates. Interpolate the smaller of the third planet's clearance above −34/60° and the Sun's depression below −6°."
   }
 }

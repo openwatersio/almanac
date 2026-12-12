@@ -41,6 +41,9 @@ fun main() {
         check(planetEvents(planet, time, time.plusSeconds(2*86400), observer).isNotEmpty())
     }
     val end = time.plusSeconds(31*86400)
+    val parade = planetParades(time, end, observer, minimumPlanets = 3).first()
+    check(parade.representativeTime >= parade.startUtc && parade.representativeTime < parade.endUtc)
+    check(parade.planets.size >= 3 && parade.planets.all { it.planet != Planet.EARTH })
     check(sunEvents(time, end, observer).isNotEmpty())
     check(moonEvents(time, end, observer).isNotEmpty())
     check(sunAltitudeEvents(time, end, observer, 6.0).isNotEmpty())
@@ -67,6 +70,8 @@ fun main() {
     val publicModels: List<Any> = listOf(
         SunPosition(0.0, 0.0, 1.0), MoonPosition(0.0, 0.0, 384400.0), StarPosition(0.0, 0.0), AltAz(0.0, 0.0),
         HeliocentricPosition(1.0, 0.0, 0.0), HeliocentricAlignment(2.0, 359.0, 1.0), PlanetPosition(0.0, 0.0, 1.0),
+        PlanetParade(parade.startUtc, parade.endUtc, parade.representativeTime, parade.planets),
+        ParadePlanet(Planet.VENUS, 20.0, 35.0, -4.0),
         PlanetIllumination(1.0, 0.0, 0.0, 90.0), MoonIllumination(.5, 90.0, .25, true), MoonOrientation(0.0, 0.0),
         SunEvent(time, SunEventKind.RISE), MoonEvent(time, MoonEventKind.SET), PlanetEvent(time, PlanetEventKind.RISE),
         AltitudeEvent(time, AltitudeEventKind.RISING), TransitEvent(time, TransitEventKind.UPPER), MoonPhaseEvent(time, MoonPhaseName.NEW),
@@ -79,7 +84,7 @@ fun main() {
         GlobalSolarEclipse(global.kind, global.peak, global.axisDistanceKm, global.latitudeDeg, global.longitudeDeg, global.obscuration, global.greatestLatitudeDeg, global.greatestLongitudeDeg, global.greatestObscuration),
         SolarEclipseAxisPoint(time, 0.0, 0.0, SolarEclipseAxisKind.TOTAL, 1.0), AlmanacOutOfRangeException()
     )
-    check(publicModels.size == 27)
+    check(publicModels.size == 29)
     for (kinds in listOf(SunEventKind.entries, MoonEventKind.entries, PlanetEventKind.entries, AltitudeEventKind.entries, TransitEventKind.entries, MoonPhaseName.entries, SeasonKind.entries, MoonApsisKind.entries, EarthApsisKind.entries, LunarEclipseKind.entries, SolarEclipseKind.entries, SolarEclipseAxisKind.entries)) check(kinds.all { it.toString().first().isLowerCase() })
     println("Almanac source consumer passed")
 }

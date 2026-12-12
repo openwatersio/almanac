@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Fetches the raw JPL Horizons responses the derive pipeline works from.
-// This is the ONLY script in fixtures/generate/ that touches the network —
-// run it once, inspect the output, commit the raw .txt files. derive.mjs
-// never calls this.
-import { writeFile } from "node:fs/promises";
+// Run one refresh at a time, inspect the output, then commit the raw .txt
+// files. derive.mjs uses the same event-grid checks offline.
+import assert from "node:assert/strict";
+import { mkdir, rmdir, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { parseEventGrid } from "./event-grid.mjs";
 
 const RAW_DIR = new URL("../raw/horizons/", import.meta.url);
 const BASE = "https://ssd.jpl.nasa.gov/api/horizons.api";
@@ -158,21 +159,47 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-async function main() {
+const eventSpecs = new Map(specs
+  .filter(s => s.name.includes("-events-") || s.name === "sun-airless-twilight-vic-mar")
+  .map(({ name, params }) => [name, params]));
+
+export function airlessEventGrid(name, text, url) {
+  const params = eventSpecs.get(name);
+  assert.ok(params && url === buildUrl(params), name + ": unexpected event grid request");
+  return parseEventGrid(name, text, params);
+}
+
+export async function refresh(args, dir = RAW_DIR, request = fetch) {
   // Optional name arguments fetch a subset, e.g. `node refresh-horizons.mjs
   // sun-coarse moon-coarse`. retrieved.json records each request's URL and
   // retrieval date, and a run rewrites only the requests it fetched, so a
   // partial run leaves the other entries (and their derived fixtures) intact.
-  const only = process.argv.includes("--planet-events")
+  const only = args.includes("--planet-events")
     ? specs.filter(s => s.name.includes("-events-")).map(s => s.name)
-    : process.argv.includes("--planets")
+    : args.includes("--planets")
     ? specs.filter(s => s.name.startsWith("planet-")).map(s => s.name)
-    : process.argv.slice(2).filter((a) => !a.startsWith("--"));
+    : args.filter((a) => !a.startsWith("--"));
   const todo = only.length ? specs.filter((s) => only.includes(s.name)) : specs;
   const unknown = only.filter((n) => !specs.some((s) => s.name === n));
   if (unknown.length) throw new Error(`unknown spec name(s): ${unknown.join(", ")}`);
 
-  const retrievedPath = new URL("retrieved.json", RAW_DIR);
+  // Subset refreshes share a ledger. Allow only one writer from read to write.
+  const lock = new URL(".refresh.lock/", dir);
+  try {
+    await mkdir(lock);
+  } catch (err) {
+    if (err.code !== "EEXIST") throw err;
+    throw new Error("Horizons refresh already running. If interrupted, confirm it stopped before removing " + fileURLToPath(lock));
+  }
+  try {
+    await fetchGrids(todo, dir, request);
+  } finally {
+    await rmdir(lock);
+  }
+}
+
+async function fetchGrids(todo, dir, request) {
+  const retrievedPath = new URL("retrieved.json", dir);
   const requests = existsSync(retrievedPath)
     ? JSON.parse(readFileSync(retrievedPath, "utf8")).requests
     : {};
@@ -180,23 +207,25 @@ async function main() {
     const { name, params } = todo[i];
     const url = buildUrl(params);
     console.log(`fetching ${name} ...`);
-    const res = await fetch(url);
+    const res = await request(url);
     const body = await res.text();
-    if (!res.ok || !body.includes("$$SOE") || !body.includes("$$EOE")) {
+    const start = body.indexOf("$$SOE"), end = body.indexOf("$$EOE");
+    if (!res.ok || start < 0 || end < start || !body.slice(start + 5, end).trim()) {
       throw new Error(
         `Horizons request failed for ${name} (HTTP ${res.status}):\n${body.slice(0, 2000)}`,
       );
     }
-    await writeFile(new URL(`${name}.txt`, RAW_DIR), body);
+    if (eventSpecs.has(name)) airlessEventGrid(name, body, url);
+    await writeFile(new URL(`${name}.txt`, dir), body);
     requests[name] = { url, retrieved: new Date().toISOString().slice(0, 10) };
+    await writeFile(retrievedPath, JSON.stringify({ requests }, null, 2) + "\n");
     if (i < todo.length - 1) await sleep(1000); // be polite: ~1 req/s
   }
-  await writeFile(retrievedPath, JSON.stringify({ requests }, null, 2) + "\n");
   console.log(`done — fetched ${todo.length} request(s)`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((err) => {
+  refresh(process.argv.slice(2)).catch((err) => {
     console.error(err.message ?? err);
     process.exit(1);
   });

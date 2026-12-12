@@ -28,6 +28,12 @@ try {
     const arc = almanac.planetHeliocentricAlignment(['earth', 'mars'], date);
     assert.ok(arc.startLongitudeDeg > arc.endLongitudeDeg);
     assert.ok(arc.spreadDeg > 90 && arc.spreadDeg < 180);
+    const site = { latitudeDeg: 48.4284, longitudeDeg: -123.3656 };
+    const start = new Date('2026-03-01T01:00:00Z'), end = new Date('2026-03-01T06:00:00Z');
+    const windows = almanac.planetParades(start, end, site, 6);
+    assert.equal(windows.length, 1);
+    assert.deepEqual(windows[0].planets.map(p => p.planet), ['mercury', 'venus', 'jupiter', 'saturn', 'uranus', 'neptune']);
+    assert.deepEqual(almanac.planetParades(start, end, site, 6, -12), []);
     const { fraction, phase } = almanac.moonIllumination(date);
     assert.ok(fraction >= 0 && fraction <= 1);
     assert.ok(phase >= 0 && phase < 1);

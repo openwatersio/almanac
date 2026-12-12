@@ -127,9 +127,10 @@ export interface EarthTilt { dpsi: number; deps: number; ee: number; mobl: numbe
 let cacheETilt: EarthTilt | undefined;
 let cacheETiltTt = NaN;
 
-/** UPSTREAM: `e_tilt`, astronomy.ts lines 1460-1475 (including its one-entry cache). */
+/** UPSTREAM: `e_tilt`, astronomy.ts lines 1460-1475. Cache only exact instants
+ * so adjacent millisecond probes do not depend on their evaluation order. */
 export function earthTilt(tt: number): EarthTilt {
-    if (!cacheETilt || !(Math.abs(cacheETiltTt - tt) <= 1.0e-6)) {
+    if (!cacheETilt || cacheETiltTt !== tt) {
         const nut = iau2000b(tt);
         const meanOb = meanObliquityDeg(tt);
         const trueOb = meanOb + (nut.deps / 3600);
