@@ -1,8 +1,8 @@
 // The public contract's API table is the complete export allow-list.
 export { degreesToRadians, radiansToDegrees } from './angles.js';
 export type { Observer, Planet } from './types.js';
-export type { HeliocentricPosition, PlanetPosition, PlanetIllumination } from './planets.js';
-export { planetHeliocentricPosition, planetPosition, planetAltAz, planetIllumination } from './planets.js';
+export type { HeliocentricPosition, HeliocentricAlignment, PlanetPosition, PlanetIllumination } from './planets.js';
+export { planetHeliocentricPosition, planetHeliocentricAlignment, planetPosition, planetAltAz, planetIllumination } from './planets.js';
 export { horizonDip } from './horizon.js';
 export { AlmanacOutOfRangeError } from './types.js';
 /** Inclusive default start, as epoch milliseconds; moonTransits starts three days earlier. */

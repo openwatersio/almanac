@@ -12,7 +12,7 @@ Pass JavaScript or Foundation `Date` values directly, or `java.time.Instant` in 
 
 Observer elevation affects parallax; eye height above an unobstructed surface is a separate input to rise/set and eclipse visibility. At sea, a viewer two meters above the water typically has both `elevationM: 2` and `heightAboveGroundM: 2`. See [horizon conventions](CONTRACT.md#coordinates-and-physical-conventions).
 
-Almanac uses lowercase planet identifiers in TypeScript, Swift enum cases such as `.venus`, and Kotlin enum members such as `Planet.VENUS`. The Sun and Moon have their own functions. Earth is accepted for `planetHeliocentricPosition` and rejected by Earth-based planetary position, illumination, and event calls.
+Almanac uses lowercase planet identifiers in TypeScript, Swift enum cases such as `.venus`, and Kotlin enum members such as `Planet.VENUS`. The Sun and Moon have their own functions. Both `planetHeliocentricPosition` and [`planetHeliocentricAlignment`](CONTRACT.md#heliocentric-planetary-alignment) accept Earth. Earth-based planetary position, illumination, and event calls reject it.
 
 ## Mapping
 

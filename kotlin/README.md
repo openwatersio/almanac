@@ -22,11 +22,13 @@ In `build.gradle.kts`, use the version from the pinned checkout's `typescript/pa
 
 ```kotlin
 dependencies {
-    implementation("io.openwaters:almanac:0.13.0")
+    implementation("io.openwaters:almanac:0.15.0")
 }
 ```
 
 The independent [`smoke`](smoke) composite build demonstrates source consumption without accessing internal helpers.
+
+For the alignment example, pin a commit that includes `planetHeliocentricAlignment`. Tags through v0.15.0 omit it.
 
 ```kotlin
 import io.openwaters.almanac.*
@@ -42,6 +44,8 @@ val events = sunEvents(start, end, observer, heightAboveGroundM = 2.0)
 val golden = sunAltitudeEvents(start, end, observer, altitudeDeg = 6.0)
 val moon = moonIllumination(start)
 val venus = planetPosition(Planet.VENUS, start)
+val arc = planetHeliocentricAlignment(listOf(Planet.VENUS, Planet.EARTH, Planet.MARS), start)
+val withinQuadrant = arc.spreadDeg <= 90.0
 val eclipse = nextGlobalSolarEclipse(start)
 val line = solarEclipseCentralLine(eclipse.peak, stepSeconds = 60)
 val eotMinutes = equationOfTime(start)

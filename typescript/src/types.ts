@@ -2,6 +2,7 @@ export interface Observer { latitudeDeg: number; longitudeDeg: number; elevation
 export type Planet = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune';
 /** INTERNAL: Earth has no planetary direction from an Earth-based observer. */
 export function assertPlanet(planet: Planet, earthAllowed = false): void {
+  if (typeof planet !== 'string') throw new RangeError('expected a planet name');
   if (!['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'].includes(planet) || (!earthAllowed && planet === 'earth'))
     throw new RangeError(`invalid planet: ${planet}`);
 }

@@ -6,6 +6,20 @@ public struct HeliocentricPosition: Sendable {
     public init(xAu: Double, yAu: Double, zAu: Double) { self.xAu = xAu; self.yAu = yAu; self.zAu = zAu }
 }
 
+/// The smallest arc in increasing longitude on the fixed J2000 mean ecliptic.
+/// Both endpoints are in [0°, 360°). An end below the start crosses 0°.
+public struct HeliocentricAlignment: Sendable {
+    public let spreadDeg: Double
+    public let startLongitudeDeg: Double
+    public let endLongitudeDeg: Double
+
+    public init(spreadDeg: Double, startLongitudeDeg: Double, endLongitudeDeg: Double) {
+        self.spreadDeg = spreadDeg
+        self.startLongitudeDeg = startLongitudeDeg
+        self.endLongitudeDeg = endLongitudeDeg
+    }
+}
+
 /// Apparent geocentric position on the true equator and equinox of date.
 public struct PlanetPosition: Sendable {
     public let raDeg: Double; public let decDeg: Double; public let distanceAu: Double
@@ -89,6 +103,50 @@ public func planetHeliocentricPosition(_ planet: Planet, at time: Date) throws -
     try assertSupported(time)
     let p = planetHelioVector(planet, ttDays(time))
     return HeliocentricPosition(xAu: p.x, yAu: p.y, zAu: p.z)
+}
+
+// The complement of the largest gap contains every supplied longitude.
+// Start with the wraparound gap so exact ties keep the lowest start.
+func smallestLongitudeArc(_ longitudes: [Double]) -> HeliocentricAlignment {
+    let sorted = longitudes.sorted()
+    let last = sorted.count - 1
+    var largestGap = 360 - (sorted[last] - sorted[0])
+    var startIndex = 0
+    for i in 1..<sorted.count {
+        let gap = sorted[i] - sorted[i - 1]
+        if gap > largestGap {
+            largestGap = gap
+            startIndex = i
+        }
+    }
+    let start = sorted[startIndex]
+    let end = sorted[startIndex == 0 ? last : startIndex - 1]
+    // Measure from the endpoints to preserve very small spreads.
+    let spread = startIndex == 0 ? end - start : (360 - start) + end
+    return HeliocentricAlignment(spreadDeg: spread, startLongitudeDeg: start, endLongitudeDeg: end)
+}
+
+// Rotation_EQJ_ECL (pinned astronomy.ts#L6922) inverts the J2000 obliquity rotation.
+func planetHeliocentricAlignmentAtTT(_ planets: [Planet], _ tt: Double) -> HeliocentricAlignment {
+    let obliquity = meanObliquityDeg(0)
+    let longitudes = planets.map { planet in
+        let ecl = eclipticToEquatorial(-obliquity, planetHelioVector(planet, tt))
+        return wrapDeg360(RAD2DEG * atan2(ecl.y, ecl.x))
+    }
+    return smallestLongitudeArc(longitudes)
+}
+
+/// Projects the planets' Sun-centered directions onto the J2000 mean ecliptic.
+/// Earth is allowed. Repeated planets count once, a single planet has zero
+/// spread, and an empty list throws `AlmanacError.invalidArgument`.
+public func planetHeliocentricAlignment(_ planets: [Planet], at time: Date) throws -> HeliocentricAlignment {
+    guard !planets.isEmpty else { throw AlmanacError.invalidArgument("at least one planet is required") }
+    let time = try normalized(time)
+    try assertSupported(time)
+    // Set(planets) can reserve space for every duplicate in the input.
+    var unique = Set<Planet>()
+    for planet in planets { unique.insert(planet) }
+    return planetHeliocentricAlignmentAtTT(Array(unique), ttDays(time))
 }
 
 /// Apparent geocentric position with light-time, aberration, precession, and nutation.

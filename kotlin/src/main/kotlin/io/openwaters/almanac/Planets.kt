@@ -1,10 +1,17 @@
 package io.openwaters.almanac
 
 import java.time.Instant
+import java.util.EnumSet
 import kotlin.math.*
 
 /** Geometric Sun-centered AU vector in the fixed J2000 mean equatorial frame. */
 public data class HeliocentricPosition(public val xAu: Double, public val yAu: Double, public val zAu: Double)
+/** The arc runs in increasing J2000 ecliptic longitude, crossing 0° when the end precedes the start. */
+public data class HeliocentricAlignment(
+    public val spreadDeg: Double,
+    public val startLongitudeDeg: Double,
+    public val endLongitudeDeg: Double,
+)
 /** Apparent geocentric position on the true equator and equinox of date. */
 public data class PlanetPosition(public val raDeg: Double, public val decDeg: Double, public val distanceAu: Double)
 /** Geometric phase, approximate airless visual magnitude, and apparent solar separation. */
@@ -123,6 +130,49 @@ public fun planetHeliocentricPosition(planet: Planet, time: Instant): Heliocentr
     assertSupported(time)
     val p = planetHelioVector(planet, ttDays(time))
     return HeliocentricPosition(p.x, p.y, p.z)
+}
+
+internal fun smallestLongitudeArc(longitudes: List<Double>): HeliocentricAlignment {
+    val sorted = longitudes.sorted()
+    // Start with the gap across zero so the smallest start longitude wins exact ties.
+    var largestGap = 360.0 - (sorted.last() - sorted.first())
+    var startIndex = 0
+    for (i in 1 until sorted.size) {
+        val gap = sorted[i] - sorted[i - 1]
+        if (gap > largestGap) {
+            largestGap = gap
+            startIndex = i
+        }
+    }
+    val start = sorted[startIndex]
+    val end = if (startIndex == 0) sorted.last() else sorted[startIndex - 1]
+    // Measure the remaining arc directly to preserve very small spreads.
+    val spread = if (startIndex == 0) end - start else (360.0 - start) + end
+    return HeliocentricAlignment(spread, start, end)
+}
+
+internal fun planetHeliocentricAlignmentAtTT(planets: List<Planet>, tt: Double): HeliocentricAlignment {
+    // Rotation_EQJ_ECL (pinned astronomy.ts#L6922) uses the inverse tilt at J2000.
+    val obliquity = meanObliquityDeg(0.0)
+    val longitudes = planets.map { planet ->
+        val ecl = eclipticToEquatorial(-obliquity, planetHelioVector(planet, tt))
+        wrapDeg360(RAD2DEG * atan2(ecl.y, ecl.x))
+    }
+    return smallestLongitudeArc(longitudes)
+}
+
+/**
+ * Smallest arc containing the planets' Sun-centered longitudes on the J2000 mean ecliptic.
+ * Earth is allowed. Repeated planets count once and a single planet has zero spread.
+ * @throws IllegalArgumentException if [planets] is empty or contains a null element from Java.
+ */
+public fun planetHeliocentricAlignment(planets: List<Planet>, time: Instant): HeliocentricAlignment {
+    require(planets.isNotEmpty()) { "at least one planet is required" }
+    // Keep storage bounded by the planet count even for large lists of duplicates.
+    val unique = EnumSet.noneOf(Planet::class.java)
+    for (planet: Planet? in planets) unique.add(requireNotNull(planet) { "invalid planet: null" })
+    assertSupported(time)
+    return planetHeliocentricAlignmentAtTT(unique.toList(), ttDays(time))
 }
 
 public fun planetPosition(planet: Planet, time: Instant): PlanetPosition {

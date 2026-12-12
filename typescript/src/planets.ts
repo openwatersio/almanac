@@ -1,6 +1,7 @@
 import { type Planet, type Observer, assertPlanet, assertSupported, assertObserver } from './types.js';
 import { ttDays, ttDaysFromUt, utDays } from './time.js';
-import { gyration, PrecessDirection, equatorialFromVector, DEG2RAD, RAD2DEG, earthTilt, eclipticToEquatorial, type Vec3 } from './nutation.js';
+import { gyration, PrecessDirection, equatorialFromVector, DEG2RAD, RAD2DEG, earthTilt,
+    eclipticToEquatorial, meanObliquityDeg, wrapDeg360, type Vec3 } from './nutation.js';
 import { planetHelioVector, planetGeoVectorEqj } from './planetModels.js';
 import { type AltAz, topoAltAzUnrefracted, refract } from './transforms.js';
 import { angleBetweenDeg } from './illumination.js';
@@ -8,6 +9,8 @@ import { earthHelioVector, sunGeoVectorEqj } from './sun.js';
 
 /** Geometric Sun-centered AU vector in the fixed J2000 mean equatorial frame. */
 export interface HeliocentricPosition { xAu: number; yAu: number; zAu: number; }
+/** Smallest arc in increasing J2000 ecliptic longitude. Both endpoints lie in [0, 360). */
+export interface HeliocentricAlignment { spreadDeg: number; startLongitudeDeg: number; endLongitudeDeg: number; }
 /** Apparent geocentric position on the true equator and equinox of date. */
 export interface PlanetPosition { raDeg: number; decDeg: number; distanceAu: number; }
 /** Geometric phase and approximate airless visual magnitude, plus apparent solar separation. */
@@ -82,6 +85,54 @@ export function planetHeliocentricPosition(planet: Planet, time: Date): Heliocen
     assertSupported(time);
     const p = planetHelioVector(planet, ttDays(time));
     return { xAu: p.x, yAu: p.y, zAu: p.z };
+}
+
+/** INTERNAL: the complement of the largest gap in a nonempty list of longitudes in [0, 360). */
+export function smallestLongitudeArc(longitudes: readonly number[]): HeliocentricAlignment {
+    const sorted = [...longitudes].sort((a, b) => a - b);
+    const last = sorted.length - 1;
+    // Check the wraparound gap first so equal gaps favor the lowest start longitude.
+    let largestGap = 360 - (sorted[last] - sorted[0]);
+    let start = 0;
+    for (let i = 1; i <= last; i++) {
+        const gap = sorted[i] - sorted[i - 1];
+        if (gap > largestGap) {
+            largestGap = gap;
+            start = i;
+        }
+    }
+    const startLongitudeDeg = sorted[start];
+    const endLongitudeDeg = sorted[start === 0 ? last : start - 1];
+    // Measure the complement directly to preserve small spreads and threshold differences.
+    const spreadDeg = start === 0 ? endLongitudeDeg - startLongitudeDeg : (360 - startLongitudeDeg) + endLongitudeDeg;
+    return { spreadDeg, startLongitudeDeg, endLongitudeDeg };
+}
+
+/** INTERNAL: evaluate TT-labeled Horizons samples without applying Delta-T again. */
+export function planetHeliocentricAlignmentAtTT(planets: readonly Planet[], tt: number): HeliocentricAlignment {
+    // Rotation_EQJ_ECL (pinned astronomy.ts#L6922) via the inverse of our obliquity rotation.
+    const tilt = meanObliquityDeg(0);
+    return smallestLongitudeArc(planets.map(planet => {
+        const p = eclipticToEquatorial(-tilt, planetHelioVector(planet, tt));
+        return wrapDeg360(RAD2DEG * Math.atan2(p.y, p.x));
+    }));
+}
+
+/**
+ * Smallest Sun-centered arc on the fixed J2000 mean ecliptic. Accepts Earth,
+ * ignores duplicates and rejects an empty list. One planet has zero spread.
+ * The arc crosses 0° when startLongitudeDeg exceeds endLongitudeDeg.
+ */
+export function planetHeliocentricAlignment(planets: readonly Planet[], time: Date): HeliocentricAlignment {
+    if (!Array.isArray(planets) || planets.length === 0) throw new RangeError('expected a nonempty array of planets');
+    const unique = new Set<Planet>();
+    for (let i = 0; i < planets.length; i++) {
+        const planet = planets[i];
+        assertPlanet(planet, true);
+        unique.add(planet);
+    }
+    assertSupported(time);
+    return planetHeliocentricAlignmentAtTT([...unique], ttDays(time));
 }
 
 /** Apparent geocentric position with light-time, aberration, precession, and nutation. */

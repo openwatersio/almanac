@@ -167,7 +167,7 @@ const crossings = sunEvents(today, tomorrow, viewer, eyeHeightM);
 Requires a Swift 6 or newer toolchain.
 
 ```swift
-.package(url: "https://github.com/openwatersio/almanac.git", exact: "0.13.0")
+.package(url: "https://github.com/openwatersio/almanac.git", exact: "0.15.0")
 ```
 
 ```swift
@@ -253,16 +253,20 @@ let brightLimbFromZenithDeg = orientation.brightLimbAngleDeg - orientation.paral
 
 ### Planetary views
 
+The alignment examples need a version newer than 0.15.0 that includes `planetHeliocentricAlignment`, or a source build with that function. To try them from source, build the [TypeScript package](CONTRIBUTING.md#development-checks) and install its local `typescript/` directory, or use `.package(path: "/path/to/almanac")` in SwiftPM.
+
 Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune have geometric Sun-centered positions in AU, in fixed J2000 equatorial coordinates. Place the Sun at `(0, 0, 0)` and orient the scene's camera for the desired view:
 
 ```ts
-import { planetHeliocentricPosition, planetAltAz, planetIllumination, planetEvents,
+import { planetHeliocentricPosition, planetHeliocentricAlignment, planetAltAz, planetIllumination, planetEvents,
   horizonDip, sunAltAz } from '@openwaters/almanac';
 import type { Planet } from '@openwaters/almanac';
 
 const planets: Planet[] = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
 const now = new Date();
 const positions = planets.map(planet => ({ planet, ...planetHeliocentricPosition(planet, now) }));
+const arc = planetHeliocentricAlignment(['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn'], now);
+const withinQuadrant = arc.spreadDeg <= 90;
 
 const viewer = { latitudeDeg: 48.5, longitudeDeg: -123.0, elevationM: 2 };
 const horizonAltDeg = horizonDip(viewer, 2);
@@ -276,6 +280,8 @@ const crossings = planetEvents('venus', now, new Date(now.getTime() + 86400000),
 ```swift
 let now = Date()
 let positions = try Planet.allCases.map { try planetHeliocentricPosition($0, at: now) }
+let arc = try planetHeliocentricAlignment([.mercury, .venus, .earth, .mars, .jupiter, .saturn], at: now)
+let withinQuadrant = arc.spreadDeg <= 90
 let viewer = try Observer(latitudeDeg: 48.5, longitudeDeg: -123.0, elevationM: 2)
 let horizon = try horizonDip(observer: viewer, heightAboveGroundM: 2)
 let venus = try planetAltAz(.venus, at: now, observer: viewer)
@@ -286,6 +292,8 @@ let crossings = try planetEvents(.venus, from: now, to: now.addingTimeInterval(8
 ```
 
 Earth is included for the solar-system view. Earth-based position, altitude/azimuth, illumination, and rise/set reject Earth. Sky coordinates include light-time and apparent corrections; heliocentric scene coordinates do not.
+
+In a top-down view, [heliocentric alignment](docs/CONTRACT.md#heliocentric-planetary-alignment) gives the smallest arc containing the selected planets on the fixed J2000 mean ecliptic. Draw it in increasing longitude from `startLongitudeDeg` to `endLongitudeDeg`. An arc from 359° to 1° spans 2°. Compare `spreadDeg` with 180° to check whether the planets fit on one side of the Sun, or choose a narrower limit such as 45°. This measures a projected grouping and says nothing about whether the planets line up in Earth's sky.
 
 A viewing-window policy can combine planet altitude above the horizon, Sun altitude, elongation, and brightness. Actual visibility also depends on weather and observing conditions. Magnitude is approximate: the pinned model and Horizons differ by up to 0.75 magnitudes for extreme Venus crescents in the fixture interval.
 

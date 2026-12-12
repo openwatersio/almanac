@@ -89,6 +89,12 @@ private fun recompute(): Map<String,JsonElement> {
     val planets = fixture("parity/planets").obj()
     out["planets"] = j("heliocentric" to planets.array("heliocentric").map { val r = it.obj(); val p = planetHeliocentricPosition(r.planet(),r.time())
         j("planet" to r.planet().toString(),"tMs" to r.time().toEpochMilli(),"xAu" to scaled(p.xAu,1e9),"yAu" to scaled(p.yAu,1e9),"zAu" to scaled(p.zAu,1e9))
+    }.rows(),"alignments" to planets.array("alignments").map {
+        val row = it.obj()
+        val group = row.array("planets").map { name -> Planet.entries.single { it.toString() == name.jsonPrimitive.content } }
+        val arc = planetHeliocentricAlignment(group, row.time())
+        j("planets" to group.map { JsonPrimitive(it.toString()) }.rows(), "tMs" to row.time().toEpochMilli(),
+            "spreadDeg" to q(arc.spreadDeg), "startLongitudeDeg" to q(arc.startLongitudeDeg), "endLongitudeDeg" to q(arc.endLongitudeDeg))
     }.rows(),"sky" to planets.array("sky").map { val r = it.obj(); val p = planetPosition(r.planet(),r.time()); val i = planetIllumination(r.planet(),r.time())
         j("planet" to r.planet().toString(),"tMs" to r.time().toEpochMilli(),"position" to j("raDeg" to q(p.raDeg),"decDeg" to q(p.decDeg),"distanceAu" to scaled(p.distanceAu,1e9)),"altaz" to aa(planetAltAz(r.planet(),r.time(),victoria)),"illumination" to j("fraction" to q(i.fraction),"phaseAngleDeg" to q(i.phaseAngleDeg),"magnitude" to q(i.magnitude),"elongationDeg" to q(i.elongationDeg)))
     }.rows(),"events" to planets.array("events").map { val r = it.obj(); val site = r.getValue("observer").obj().observer(); val eye = r.number("heightAboveGroundM")
@@ -126,7 +132,7 @@ internal class CorpusParityTest {
                 val e = expected.jsonPrimitive; val numeric = if (e.isString) null else e.doubleOrNull
                 if (numeric == null) { assertEquals(expected,actual,path); return }
                 val field = path.substringAfterLast('.').substringBefore('[')
-                val inputTime = field == "tMs" && (path.startsWith("positions") || path.startsWith("altaz") || path.startsWith("illumination") || path.contains(".orientation[") || path.contains(".equationOfTime[") || path.contains(".obscuration[") || path.contains(".anchors[") || path.contains(".axisTrack[") || path.contains(".heliocentric[") || path.contains(".sky["))
+                val inputTime = field == "tMs" && (path.startsWith("positions") || path.startsWith("altaz") || path.startsWith("illumination") || path.contains(".orientation[") || path.contains(".equationOfTime[") || path.contains(".obscuration[") || path.contains(".anchors[") || path.contains(".axisTrack[") || path.contains(".heliocentric[") || path.contains(".alignments[") || path.contains(".sky["))
                 val exact = inputTime || field in setOf("startMs","endMs","afterMs","observerIdx","heightAboveGroundM","altitudeDeg","elevationM") || path.contains(".observer.") || path.contains(".observers[")
                 val time = !exact && (field.endsWith("Ms") || field == "tMs")
                 val quantity = when(field) { "distanceKm","axisDistanceKm" -> "distanceKm"; "distanceAu","xAu","yAu","zAu" -> "distanceAu"; "fraction","phase","magUmbral","magPenumbral","obscuration","greatestObscuration","value","magnitude","minutes" -> "fraction"; else -> "angleDeg" }
@@ -142,7 +148,7 @@ internal class CorpusParityTest {
     @Test fun decodedCorpusMatchesMetadataTolerancesAndCounts() {
         compareAll(corpus,false)
         fun count(family: String,key: String): Int = corpus.getValue(family).obj().array(key).size
-        val counts = mapOf("samples" to corpus.getValue("positions").jsonArray.size,"sunEvents" to count("events","sunEvents"),"moonEvents" to count("events","moonEvents"),"moonPhases" to count("events","moonPhases"),"eclipses" to count("eclipses","eclipses"),"solarEclipses" to count("solar","eclipses"),"obscurationSamples" to count("solar","obscuration"),"globalSolarAnchors" to count("globalSolar","anchors"),"globalSolarEclipses" to corpus.getValue("globalSolar").obj().array("windows").sumOf { it.obj().array("eclipses").size },"axisTrackSamples" to count("centralLine","axisTrack"),"centralLinePoints" to count("centralLine","centralLine"),"seasons" to count("cycles","seasons"),"apsides" to count("cycles","apsides"),"earthApsides" to count("cycles","earthApsides"),"equationOfTimeSamples" to count("cycles","equationOfTime"),"planetHeliocentric" to count("planets","heliocentric"),"planetSky" to count("planets","sky"),"planetEventWindows" to count("planets","events"),"sunAltitudeEvents" to count("suncalc","altitudeEvents"),"transits" to count("suncalc","transits"),"moonOrientationSamples" to count("suncalc","orientation"))
+        val counts = mapOf("samples" to corpus.getValue("positions").jsonArray.size,"sunEvents" to count("events","sunEvents"),"moonEvents" to count("events","moonEvents"),"moonPhases" to count("events","moonPhases"),"eclipses" to count("eclipses","eclipses"),"solarEclipses" to count("solar","eclipses"),"obscurationSamples" to count("solar","obscuration"),"globalSolarAnchors" to count("globalSolar","anchors"),"globalSolarEclipses" to corpus.getValue("globalSolar").obj().array("windows").sumOf { it.obj().array("eclipses").size },"axisTrackSamples" to count("centralLine","axisTrack"),"centralLinePoints" to count("centralLine","centralLine"),"seasons" to count("cycles","seasons"),"apsides" to count("cycles","apsides"),"earthApsides" to count("cycles","earthApsides"),"equationOfTimeSamples" to count("cycles","equationOfTime"),"planetHeliocentric" to count("planets","heliocentric"),"planetAlignments" to count("planets","alignments"),"planetSky" to count("planets","sky"),"planetEventWindows" to count("planets","events"),"sunAltitudeEvents" to count("suncalc","altitudeEvents"),"transits" to count("suncalc","transits"),"moonOrientationSamples" to count("suncalc","orientation"))
         assertEquals(meta.getValue("counts").obj().keys,counts.keys)
         for ((name,value) in counts) assertEquals(meta.getValue("counts").obj().number(name).toInt(),value,name)
     }
