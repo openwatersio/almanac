@@ -26,6 +26,25 @@ private fun visible(v: LunarEclipseVisibility): JsonObject = j("visibleAtPeak" t
 private fun global(e: GlobalSolarEclipse): JsonObject = j("kind" to e.kind.toString(),timed(e.peak,"peakMs"),"axisDistanceKm" to scaled(e.axisDistanceKm,1e3),"latitudeDeg" to q(e.latitudeDeg),"longitudeDeg" to q(e.longitudeDeg),"obscuration" to q(e.obscuration),"greatestLatitudeDeg" to q(e.greatestLatitudeDeg),"greatestLongitudeDeg" to q(e.greatestLongitudeDeg),"greatestObscuration" to q(e.greatestObscuration))
 private fun axis(p: SolarEclipseAxisPoint): JsonObject = j("latitudeDeg" to q(p.latitudeDeg),"longitudeDeg" to q(p.longitudeDeg),"kind" to p.kind.toString(),"obscuration" to q(p.obscuration))
 
+private fun paradeSearch(row: JsonObject): JsonObject {
+    val observer = row.getValue("observer").obj()
+    val start = row.time("startMs")
+    val end = row.time("endMs")
+    val minimum = row.getValue("minimumPlanets").jsonPrimitive.int
+    val altitude = row.number("sunAltitudeDeg")
+    val height = row.number("heightAboveGroundM")
+    val windows = planetParades(start, end, observer.observer(), minimum, altitude, height)
+    return j("observer" to observer, "startMs" to start.toEpochMilli(), "endMs" to end.toEpochMilli(),
+        "minimumPlanets" to minimum, "sunAltitudeDeg" to altitude, "heightAboveGroundM" to height,
+        "windows" to windows.map { w ->
+            j(timed(w.startUtc, "startMs"), timed(w.endUtc, "endMs"), timed(w.representativeTime, "representativeMs"),
+                "planets" to w.planets.map { p ->
+                    j("planet" to p.planet.toString(), "altDeg" to q(p.altDeg),
+                        "elongationDeg" to q(p.elongationDeg), "magnitude" to q(p.magnitude))
+                }.rows())
+        }.rows())
+}
+
 // Input times, sites, and windows may come from fixtures; no result is copied from them.
 private fun recompute(): Map<String,JsonElement> {
     val out = linkedMapOf<String,JsonElement>()
@@ -93,7 +112,7 @@ private fun recompute(): Map<String,JsonElement> {
         j("planet" to r.planet().toString(),"tMs" to r.time().toEpochMilli(),"position" to j("raDeg" to q(p.raDeg),"decDeg" to q(p.decDeg),"distanceAu" to scaled(p.distanceAu,1e9)),"altaz" to aa(planetAltAz(r.planet(),r.time(),victoria)),"illumination" to j("fraction" to q(i.fraction),"phaseAngleDeg" to q(i.phaseAngleDeg),"magnitude" to q(i.magnitude),"elongationDeg" to q(i.elongationDeg)))
     }.rows(),"events" to planets.array("events").map { val r = it.obj(); val site = r.getValue("observer").obj().observer(); val eye = r.number("heightAboveGroundM")
         j("planet" to r.planet().toString(),"observer" to r.getValue("observer"),"heightAboveGroundM" to eye,"startMs" to r.time("startMs").toEpochMilli(),"endMs" to r.time("endMs").toEpochMilli(),"events" to planetEvents(r.planet(),r.time("startMs"),r.time("endMs"),site,eye).map { event(it.time,it.kind.toString()) }.rows())
-    }.rows())
+    }.rows(), "parades" to planets.array("parades").map { paradeSearch(it.obj()) }.rows())
     val sunCalcSites = fixture("parity/suncalc").obj().array("observers")
     val altitude = mutableListOf<JsonElement>(); val transits = mutableListOf<JsonElement>()
     for ((i,element) in sunCalcSites.withIndex()) for ((a,b) in months.filterIndexed { index,_ -> index%3 == 0 }) {
@@ -127,7 +146,9 @@ internal class CorpusParityTest {
                 if (numeric == null) { assertEquals(expected,actual,path); return }
                 val field = path.substringAfterLast('.').substringBefore('[')
                 val inputTime = field == "tMs" && (path.startsWith("positions") || path.startsWith("altaz") || path.startsWith("illumination") || path.contains(".orientation[") || path.contains(".equationOfTime[") || path.contains(".obscuration[") || path.contains(".anchors[") || path.contains(".axisTrack[") || path.contains(".heliocentric[") || path.contains(".sky["))
-                val exact = inputTime || field in setOf("startMs","endMs","afterMs","observerIdx","heightAboveGroundM","altitudeDeg","elevationM") || path.contains(".observer.") || path.contains(".observers[")
+                val paradeWindow = path.startsWith("planets.parades[") && path.contains(".windows[")
+                val inputBound = field in setOf("startMs","endMs") && !paradeWindow
+                val exact = inputTime || inputBound || field in setOf("afterMs","observerIdx","heightAboveGroundM","altitudeDeg","elevationM","minimumPlanets","sunAltitudeDeg") || path.contains(".observer.") || path.contains(".observers[")
                 val time = !exact && (field.endsWith("Ms") || field == "tMs")
                 val quantity = when(field) { "distanceKm","axisDistanceKm" -> "distanceKm"; "distanceAu","xAu","yAu","zAu" -> "distanceAu"; "fraction","phase","magUmbral","magPenumbral","obscuration","greatestObscuration","value","magnitude","minutes" -> "fraction"; else -> "angleDeg" }
                 val tolerance = if (exact) 0.0 else if (time) meta.number("eventTimeQuantumMs") else if (strict) 5.0 else meta.getValue("scales").obj().number(quantity)*meta.getValue("tolerances").obj().number(quantity)
@@ -142,7 +163,7 @@ internal class CorpusParityTest {
     @Test fun decodedCorpusMatchesMetadataTolerancesAndCounts() {
         compareAll(corpus,false)
         fun count(family: String,key: String): Int = corpus.getValue(family).obj().array(key).size
-        val counts = mapOf("samples" to corpus.getValue("positions").jsonArray.size,"sunEvents" to count("events","sunEvents"),"moonEvents" to count("events","moonEvents"),"moonPhases" to count("events","moonPhases"),"eclipses" to count("eclipses","eclipses"),"solarEclipses" to count("solar","eclipses"),"obscurationSamples" to count("solar","obscuration"),"globalSolarAnchors" to count("globalSolar","anchors"),"globalSolarEclipses" to corpus.getValue("globalSolar").obj().array("windows").sumOf { it.obj().array("eclipses").size },"axisTrackSamples" to count("centralLine","axisTrack"),"centralLinePoints" to count("centralLine","centralLine"),"seasons" to count("cycles","seasons"),"apsides" to count("cycles","apsides"),"earthApsides" to count("cycles","earthApsides"),"equationOfTimeSamples" to count("cycles","equationOfTime"),"planetHeliocentric" to count("planets","heliocentric"),"planetSky" to count("planets","sky"),"planetEventWindows" to count("planets","events"),"sunAltitudeEvents" to count("suncalc","altitudeEvents"),"transits" to count("suncalc","transits"),"moonOrientationSamples" to count("suncalc","orientation"))
+        val counts = mapOf("samples" to corpus.getValue("positions").jsonArray.size,"sunEvents" to count("events","sunEvents"),"moonEvents" to count("events","moonEvents"),"moonPhases" to count("events","moonPhases"),"eclipses" to count("eclipses","eclipses"),"solarEclipses" to count("solar","eclipses"),"obscurationSamples" to count("solar","obscuration"),"globalSolarAnchors" to count("globalSolar","anchors"),"globalSolarEclipses" to corpus.getValue("globalSolar").obj().array("windows").sumOf { it.obj().array("eclipses").size },"axisTrackSamples" to count("centralLine","axisTrack"),"centralLinePoints" to count("centralLine","centralLine"),"seasons" to count("cycles","seasons"),"apsides" to count("cycles","apsides"),"earthApsides" to count("cycles","earthApsides"),"equationOfTimeSamples" to count("cycles","equationOfTime"),"planetHeliocentric" to count("planets","heliocentric"),"planetSky" to count("planets","sky"),"planetEventWindows" to count("planets","events"),"planetParadeSearches" to count("planets","parades"),"sunAltitudeEvents" to count("suncalc","altitudeEvents"),"transits" to count("suncalc","transits"),"moonOrientationSamples" to count("suncalc","orientation"))
         assertEquals(meta.getValue("counts").obj().keys,counts.keys)
         for ((name,value) in counts) assertEquals(meta.getValue("counts").obj().number(name).toInt(),value,name)
     }

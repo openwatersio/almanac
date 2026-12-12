@@ -31347,5 +31347,521 @@
         }
       ]
     }
+  ],
+  "parades": [
+    {
+      "observer": {
+        "latitudeDeg": 48.4284,
+        "longitudeDeg": -123.3656,
+        "elevationM": 100
+      },
+      "startMs": -631152000000,
+      "endMs": -631065600000,
+      "minimumPlanets": 1,
+      "sunAltitudeDeg": -6,
+      "heightAboveGroundM": 0,
+      "windows": [
+        {
+          "startMs": -631148116300,
+          "endMs": -631096275000,
+          "representativeMs": -631107984400,
+          "planets": [
+            {
+              "planet": "mars",
+              "altDeg": 39084350,
+              "elongationDeg": 98116966,
+              "magnitude": 573533
+            },
+            {
+              "planet": "saturn",
+              "altDeg": 46687923,
+              "elongationDeg": 111075323,
+              "magnitude": 796573
+            },
+            {
+              "planet": "uranus",
+              "altDeg": 32108237,
+              "elongationDeg": 172132665,
+              "magnitude": 5471386
+            },
+            {
+              "planet": "neptune",
+              "altDeg": 27791808,
+              "elongationDeg": 83255265,
+              "magnitude": 7950881
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "observer": {
+        "latitudeDeg": 48.4284,
+        "longitudeDeg": -123.3656,
+        "elevationM": 100
+      },
+      "startMs": 1740700800000,
+      "endMs": 1740787200000,
+      "minimumPlanets": 7,
+      "sunAltitudeDeg": -6,
+      "heightAboveGroundM": 0,
+      "windows": [
+        {
+          "startMs": 1740709589400,
+          "endMs": 1740710861600,
+          "representativeMs": 1740710225500,
+          "planets": [
+            {
+              "planet": "mercury",
+              "altDeg": 5970859,
+              "elongationDeg": 15049508,
+              "magnitude": -1072534
+            },
+            {
+              "planet": "venus",
+              "altDeg": 23036150,
+              "elongationDeg": 31624641,
+              "magnitude": -4778995
+            },
+            {
+              "planet": "mars",
+              "altDeg": 54677302,
+              "elongationDeg": 127275238,
+              "magnitude": -311263
+            },
+            {
+              "planet": "jupiter",
+              "altDeg": 63307595,
+              "elongationDeg": 92450743,
+              "magnitude": -2326711
+            },
+            {
+              "planet": "saturn",
+              "altDeg": 1521735,
+              "elongationDeg": 10990277,
+              "magnitude": 1026660
+            },
+            {
+              "planet": "uranus",
+              "altDeg": 54804856,
+              "elongationDeg": 73860348,
+              "magnitude": 5754836
+            },
+            {
+              "planet": "neptune",
+              "altDeg": 9006094,
+              "elongationDeg": 19147009,
+              "magnitude": 7952466
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "observer": {
+        "latitudeDeg": 48.4284,
+        "longitudeDeg": -123.3656,
+        "elevationM": 100
+      },
+      "startMs": 1741507200000,
+      "endMs": 1741590000000,
+      "minimumPlanets": 3,
+      "sunAltitudeDeg": -6,
+      "heightAboveGroundM": 0,
+      "windows": [
+        {
+          "startMs": 1741507200000,
+          "endMs": 1741507395200,
+          "representativeMs": 1741507297600,
+          "planets": [
+            {
+              "planet": "mars",
+              "altDeg": 42210163,
+              "elongationDeg": 118990896,
+              "magnitude": -69028
+            },
+            {
+              "planet": "jupiter",
+              "altDeg": 14639534,
+              "elongationDeg": 84033007,
+              "magnitude": -2261207
+            },
+            {
+              "planet": "uranus",
+              "altDeg": 203211,
+              "elongationDeg": 64873440,
+              "magnitude": 5770355
+            }
+          ]
+        },
+        {
+          "startMs": 1741574498900,
+          "endMs": 1741590000000,
+          "representativeMs": 1741574967800,
+          "planets": [
+            {
+              "planet": "mercury",
+              "altDeg": 9971774,
+              "elongationDeg": 18032752,
+              "magnitude": -100176
+            },
+            {
+              "planet": "venus",
+              "altDeg": 13956782,
+              "elongationDeg": 21210537,
+              "magnitude": -4512128
+            },
+            {
+              "planet": "mars",
+              "altDeg": 60759465,
+              "elongationDeg": 118330504,
+              "magnitude": -49286
+            },
+            {
+              "planet": "jupiter",
+              "altDeg": 60904740,
+              "elongationDeg": 83331482,
+              "magnitude": -2255814
+            },
+            {
+              "planet": "uranus",
+              "altDeg": 48618657,
+              "elongationDeg": 64115717,
+              "magnitude": 5771612
+            },
+            {
+              "planet": "neptune",
+              "altDeg": 1122269,
+              "elongationDeg": 9532036,
+              "magnitude": 7955587
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "observer": {
+        "latitudeDeg": 48.4284,
+        "longitudeDeg": -123.3656,
+        "elevationM": 100
+      },
+      "startMs": 1762066800000,
+      "endMs": 1762156800000,
+      "minimumPlanets": 4,
+      "sunAltitudeDeg": -6,
+      "heightAboveGroundM": 0,
+      "windows": [
+        {
+          "startMs": 1762066800000,
+          "endMs": 1762081160800,
+          "representativeMs": 1762073980400,
+          "planets": [
+            {
+              "planet": "jupiter",
+              "altDeg": 33154176,
+              "elongationDeg": 105187989,
+              "magnitude": -2346158
+            },
+            {
+              "planet": "saturn",
+              "altDeg": 18404868,
+              "elongationDeg": 135482362,
+              "magnitude": 778540
+            },
+            {
+              "planet": "uranus",
+              "altDeg": 61326967,
+              "elongationDeg": 159970657,
+              "magnitude": 5606268
+            },
+            {
+              "planet": "neptune",
+              "altDeg": 22408264,
+              "elongationDeg": 139549441,
+              "magnitude": 7828642
+            }
+          ]
+        },
+        {
+          "startMs": 1762133077600,
+          "endMs": 1762133655700,
+          "representativeMs": 1762133366600,
+          "planets": [
+            {
+              "planet": "mercury",
+              "altDeg": 544121,
+              "elongationDeg": 23382607,
+              "magnitude": -155177
+            },
+            {
+              "planet": "mars",
+              "altDeg": 663745,
+              "elongationDeg": 18060867,
+              "magnitude": 1460599
+            },
+            {
+              "planet": "saturn",
+              "altDeg": 18923426,
+              "elongationDeg": 134766418,
+              "magnitude": 783314
+            },
+            {
+              "planet": "neptune",
+              "altDeg": 19101828,
+              "elongationDeg": 138848771,
+              "magnitude": 7829226
+            }
+          ]
+        },
+        {
+          "startMs": 1762133677300,
+          "endMs": 1762133695100,
+          "representativeMs": 1762133686200,
+          "planets": [
+            {
+              "planet": "mars",
+              "altDeg": 23630,
+              "elongationDeg": 18059809,
+              "magnitude": 1460585
+            },
+            {
+              "planet": "saturn",
+              "altDeg": 19686527,
+              "elongationDeg": 134762567,
+              "magnitude": 783340
+            },
+            {
+              "planet": "uranus",
+              "altDeg": 23484,
+              "elongationDeg": 160688883,
+              "magnitude": 5605708
+            },
+            {
+              "planet": "neptune",
+              "altDeg": 19897134,
+              "elongationDeg": 138845001,
+              "magnitude": 7829229
+            }
+          ]
+        },
+        {
+          "startMs": 1762147357600,
+          "endMs": 1762156800000,
+          "representativeMs": 1762152078800,
+          "planets": [
+            {
+              "planet": "jupiter",
+              "altDeg": 11187892,
+              "elongationDeg": 106066433,
+              "magnitude": -2352304
+            },
+            {
+              "planet": "saturn",
+              "altDeg": 34000062,
+              "elongationDeg": 134540922,
+              "magnitude": 784813
+            },
+            {
+              "planet": "uranus",
+              "altDeg": 48170585,
+              "elongationDeg": 160910212,
+              "magnitude": 5605538
+            },
+            {
+              "planet": "neptune",
+              "altDeg": 37459083,
+              "elongationDeg": 138627986,
+              "magnitude": 7829411
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "observer": {
+        "latitudeDeg": 48.4284,
+        "longitudeDeg": -123.3656,
+        "elevationM": 100
+      },
+      "startMs": 1773964800000,
+      "endMs": 1774137600000,
+      "minimumPlanets": 3,
+      "sunAltitudeDeg": -6,
+      "heightAboveGroundM": 100,
+      "windows": [
+        {
+          "startMs": 1773975381700,
+          "endMs": 1773979141600,
+          "representativeMs": 1773977261700,
+          "planets": [
+            {
+              "planet": "venus",
+              "altDeg": 4408664,
+              "elongationDeg": 17492190,
+              "magnitude": -3853780
+            },
+            {
+              "planet": "jupiter",
+              "altDeg": 64508107,
+              "elongationDeg": 105685551,
+              "magnitude": -2307302
+            },
+            {
+              "planet": "uranus",
+              "altDeg": 40674442,
+              "elongationDeg": 58755814,
+              "magnitude": 5766147
+            }
+          ]
+        },
+        {
+          "startMs": 1774061872400,
+          "endMs": 1774065718000,
+          "representativeMs": 1774063795200,
+          "planets": [
+            {
+              "planet": "venus",
+              "altDeg": 4514227,
+              "elongationDeg": 17734635,
+              "magnitude": -3853471
+            },
+            {
+              "planet": "jupiter",
+              "altDeg": 64488987,
+              "elongationDeg": 104720780,
+              "magnitude": -2299970
+            },
+            {
+              "planet": "uranus",
+              "altDeg": 39724929,
+              "elongationDeg": 57796769,
+              "magnitude": 5767642
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "observer": {
+        "latitudeDeg": 90,
+        "longitudeDeg": 0,
+        "elevationM": 0
+      },
+      "startMs": 1781913600000,
+      "endMs": 1782086400000,
+      "minimumPlanets": 1,
+      "sunAltitudeDeg": 0,
+      "heightAboveGroundM": 0,
+      "windows": []
+    },
+    {
+      "observer": {
+        "latitudeDeg": 90,
+        "longitudeDeg": 0,
+        "elevationM": 0
+      },
+      "startMs": 1796083200000,
+      "endMs": 1798156800000,
+      "minimumPlanets": 2,
+      "sunAltitudeDeg": -12,
+      "heightAboveGroundM": 0,
+      "windows": [
+        {
+          "startMs": 1796083200000,
+          "endMs": 1798156800000,
+          "representativeMs": 1797120000000,
+          "planets": [
+            {
+              "planet": "mars",
+              "altDeg": 11881494,
+              "elongationDeg": 105036062,
+              "magnitude": 267885
+            },
+            {
+              "planet": "jupiter",
+              "altDeg": 13371337,
+              "elongationDeg": 113949370,
+              "magnitude": -2287305
+            },
+            {
+              "planet": "saturn",
+              "altDeg": 1196850,
+              "elongationDeg": 106938597,
+              "magnitude": 647891
+            },
+            {
+              "planet": "uranus",
+              "altDeg": 20653392,
+              "elongationDeg": 161996651,
+              "magnitude": 5589000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "observer": {
+        "latitudeDeg": 48.4284,
+        "longitudeDeg": -123.3656,
+        "elevationM": 100
+      },
+      "startMs": 4133894400000,
+      "endMs": 4133980800000,
+      "minimumPlanets": 2,
+      "sunAltitudeDeg": -18,
+      "heightAboveGroundM": 0,
+      "windows": [
+        {
+          "startMs": 4133917851400,
+          "endMs": 4133928877600,
+          "representativeMs": 4133923364500,
+          "planets": [
+            {
+              "planet": "uranus",
+              "altDeg": 14685505,
+              "elongationDeg": 102042964,
+              "magnitude": 5788449
+            },
+            {
+              "planet": "neptune",
+              "altDeg": 14722503,
+              "elongationDeg": 110176895,
+              "magnitude": 7906614
+            }
+          ]
+        },
+        {
+          "startMs": 4133933096900,
+          "endMs": 4133945421000,
+          "representativeMs": 4133945411600,
+          "planets": [
+            {
+              "planet": "mars",
+              "altDeg": 23653,
+              "elongationDeg": 26231608,
+              "magnitude": 1537373
+            },
+            {
+              "planet": "jupiter",
+              "altDeg": 18405176,
+              "elongationDeg": 53017433,
+              "magnitude": -1804815
+            },
+            {
+              "planet": "saturn",
+              "altDeg": 25729768,
+              "elongationDeg": 63048160,
+              "magnitude": 538097
+            },
+            {
+              "planet": "neptune",
+              "altDeg": 43890059,
+              "elongationDeg": 110438402,
+              "magnitude": 7906312
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

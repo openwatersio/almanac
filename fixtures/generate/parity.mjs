@@ -28,7 +28,7 @@ import {
     solarEclipses, solarObscuration, nextSolarEclipse, previousSolarEclipse,
     nextGlobalSolarEclipse, previousGlobalSolarEclipse, globalSolarEclipses,
     solarEclipseAxisPoint, solarEclipseCentralLine,
-    horizonDip, planetHeliocentricPosition, planetPosition, planetAltAz, planetIllumination, planetEvents,
+    horizonDip, planetHeliocentricPosition, planetPosition, planetAltAz, planetIllumination, planetEvents, planetParades,
     sunAltitudeEvents, sunTransits, moonTransits, moonOrientation,
     seasons, moonApsides, earthApsides, equationOfTime,
 } from "../../typescript/dist/index.js";
@@ -331,11 +331,12 @@ function buildMeta(tsCommit, swiftCommit, files) {
             planetHeliocentric: files.planets.heliocentric.length,
             planetSky: files.planets.sky.length,
             planetEventWindows: files.planets.events.length,
+            planetParadeSearches: files.planets.parades.length,
             sunAltitudeEvents: files.suncalc.altitudeEvents.length,
             transits: files.suncalc.transits.length,
             moonOrientationSamples: files.suncalc.orientation.length,
         },
-        planetCoverage: "Annual 1950–2100 samples, both supported edges, conjunction/crescent dates, elevated and ground-level events, polar grazing pairs",
+        planetCoverage: "Annual 1950–2100 samples, both supported edges, conjunction/crescent dates, elevated and ground-level events, polar grazing pairs, parades across twilight, DST and polar windows",
     });
 }
 
@@ -420,7 +421,32 @@ function buildPlanets() {
         events.push({ planet: row.planet, observer, heightAboveGroundM, startMs, endMs,
             events: found.map(e => ({ tMs: qEventMs(e.time), kind: e.kind })) });
     }
-    return { heliocentric, sky, events };
+    return { heliocentric, sky, events, parades: buildParades() };
+}
+
+function buildParades() {
+    const site = { ...VICTORIA, elevationM: 100 };
+    const pole = { latitudeDeg: 90, longitudeDeg: 0, elevationM: 0 };
+    function search(startMs, endMs, minimumPlanets, sunAltitudeDeg = -6, heightAboveGroundM = 0, observer = site) {
+        const found = planetParades(new Date(startMs), new Date(endMs), observer, minimumPlanets, sunAltitudeDeg, heightAboveGroundM);
+        const windows = found.map(w => ({
+            startMs: qEventMs(w.startUtc), endMs: qEventMs(w.endUtc), representativeMs: qEventMs(w.representativeTime),
+            planets: w.planets.map(p => ({
+                planet: p.planet, altDeg: qAngle(p.altDeg), elongationDeg: qAngle(p.elongationDeg), magnitude: qFrac(p.magnitude),
+            })),
+        }));
+        return { observer, startMs, endMs, minimumPlanets, sunAltitudeDeg, heightAboveGroundM, windows };
+    }
+    return [
+        search(MIN_MS, MIN_MS + DAY_MS, 1),
+        search(Date.UTC(2025, 1, 28), Date.UTC(2025, 2, 1), 7),
+        search(Date.UTC(2025, 2, 9, 8), Date.UTC(2025, 2, 10, 7), 3),
+        search(Date.UTC(2025, 10, 2, 7), Date.UTC(2025, 10, 3, 8), 4),
+        search(Date.UTC(2026, 2, 20), Date.UTC(2026, 2, 22), 3, -6, 100),
+        search(Date.UTC(2026, 5, 20), Date.UTC(2026, 5, 22), 1, 0, 0, pole),
+        search(Date.UTC(2026, 11, 1), Date.UTC(2026, 11, 25), 2, -12, 0, pole),
+        search(MAX_MS - DAY_MS, MAX_MS, 2, -18),
+    ];
 }
 
 function buildHeightCases() {
@@ -583,6 +609,12 @@ function checkFile(rel, fresh, committed) {
                     illumination: { fraction: SCALED, phaseAngleDeg: SCALED, magnitude: SCALED, elongationDeg: SCALED },
                 }],
                 events: [{ planet: EXACT, observer: { ...OBSERVER_SCHEMA, elevationM: EXACT }, heightAboveGroundM: EXACT, startMs: EXACT, endMs: EXACT, events: [{ tMs: TIME, kind: EXACT }] }],
+                parades: [{ observer: { ...OBSERVER_SCHEMA, elevationM: EXACT }, startMs: EXACT, endMs: EXACT,
+                    minimumPlanets: EXACT, sunAltitudeDeg: EXACT, heightAboveGroundM: EXACT,
+                    windows: [{ startMs: TIME, endMs: TIME, representativeMs: TIME,
+                        planets: [{ planet: EXACT, altDeg: SCALED, elongationDeg: SCALED, magnitude: SCALED }],
+                    }],
+                }],
             }, fresh, committed, ctx);
             break;
         }
