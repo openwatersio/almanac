@@ -124,7 +124,9 @@ Schureman’s derived angles `I`, `xi`, `nu`, `nup`, `nupp`, and `P` have no rat
 
 ## Planet parades
 
-A window lasts as long as at least `minimumPlanets` are above the observer's horizon and the Sun is below `sunAltitudeDeg`. The default is civil twilight. The search uses the same crossings as `planetEvents` (point center at horizon dip minus 34 arcminutes) and `sunAltitudeEvents` (unrefracted center, independent of eye height). A rise or falling Sun crossing starts eligibility at the reported millisecond. A set or rising Sun crossing ends it. Simultaneous crossings take effect together. Bodies with no crossing retain their state, including during polar day and night.
+A window lasts as long as at least `minimumPlanets` are above the observer's horizon and the Sun is below `sunAltitudeDeg`. The default is civil twilight. The search uses the horizon convention of `planetEvents` (point center at horizon dip minus 34 arcminutes) and the twilight convention of `sunAltitudeEvents` (unrefracted center, independent of eye height). It solves crossings in fixed seven-day blocks from the Unix epoch. The shared solver resolves each altitude crossing on the same millisecond grid regardless of the query bounds. A query starting at the reported instant includes the crossing. A query ending there excludes it.
+
+A rise or falling Sun crossing starts eligibility at the reported millisecond. A set or rising Sun crossing ends it. Simultaneous crossings take effect together. Bodies with no crossing retain their state, including during polar day and night.
 
 Each result is a maximal, nonempty half-open interval `[startUtc, endUtc)` clipped to the query. Changes in membership do not split it while the minimum still holds. There is no minimum duration, calendar-day boundary, angular spread, alignment, elongation or brightness cut. Weather, obstructions and instrument requirements are outside this geometric search.
 
@@ -135,7 +137,7 @@ Within each clipped window, choose the longest stretch with the same set of plan
 | Concern | Rule |
 | --- | --- |
 | Instant precision | Every input and returned instant is normalized to integer epoch milliseconds by truncation toward zero, matching ECMAScript TimeClip. Swift and Kotlin must not floor negative fractional milliseconds. |
-| Non-finite input | Any non-finite numeric or time input is a validation error in all three ports. |
+| Non-finite input | Any non-finite numeric or time input is a validation error in all three ports. JavaScript callers must supply numbers for coordinates, elevation, eye height and Sun altitude. Omit optional values to use their defaults. Passing `null` or a numeric string throws `RangeError`. |
 | Out-of-interval time | TypeScript throws `AlmanacOutOfRangeError` for sky operations. For tides, JavaScript converts an out-of-interval instant to an invalid `Date`, and `tidalAstronomy` throws `RangeError`. Swift throws `AlmanacError.outOfRange`; Kotlin throws `AlmanacOutOfRangeException` (an `IllegalArgumentException`). |
 | Invalid observer or argument | TypeScript throws `RangeError`; Swift throws `AlmanacError.invalidObserver` or `AlmanacError.invalidArgument`; Kotlin throws `IllegalArgumentException`. |
 | Reversed or empty window | `startUtc ≥ endUtc` returns an empty list. |

@@ -39,6 +39,25 @@ final class PlanetParadesTests: XCTestCase {
         }
     }
 
+    func testVictoriaFebruaryEveningAgainstHorizonsPositions() throws {
+        let rows = try PlanetsTests.load([PlanetsTests.HorizontalRow].self, "altaz")
+        let instant = "2026-03-01T03:00:00Z"
+        let grid = rows.filter { $0.utc == instant && $0.mode == "airless" }
+        XCTAssertEqual(grid.count, 7)
+        let planets = grid.filter { $0.altDeg > -34.0 / 60 }.map(\.planet)
+        XCTAssertEqual(planets.count, 6)
+        let site = try XCTUnwrap(grid.first).observer
+        let observer = try Observer(latitudeDeg: site.latitudeDeg, longitudeDeg: site.longitudeDeg, elevationM: site.elevationM ?? 0)
+        let a = utc("2026-03-01T01:00:00Z"), b = utc("2026-03-01T06:00:00Z")
+        let windows = try planetParades(from: a, to: b, observer: observer, minimumPlanets: 6)
+        XCTAssertEqual(windows.count, 1)
+        let window = try XCTUnwrap(windows.first)
+        XCTAssertLessThanOrEqual(window.startUtc, utc(instant))
+        XCTAssertGreaterThan(window.endUtc, utc(instant))
+        XCTAssertEqual(window.planets.map(\.planet.rawValue), planets)
+        XCTAssertTrue(try planetParades(from: a, to: b, observer: observer, minimumPlanets: 6, sunAltitudeDeg: -12).isEmpty)
+    }
+
     func testVenusSettingKeepsTheTwoPlanetWindowOpen() throws {
         let two = try planetParades(from: start, to: end, observer: victoria, minimumPlanets: 2)
         let three = try planetParades(from: start, to: end, observer: victoria, minimumPlanets: 3)
@@ -108,32 +127,109 @@ final class PlanetParadesTests: XCTestCase {
     }
 
     func testPolarTwilightAtWeekBoundary() throws {
-        let pole = try Observer(latitudeDeg: 90, longitudeDeg: -90)
+        let a = utc("2025-12-25T00:00:00Z"), b = utc("2026-01-08T00:00:00Z")
         let boundary = utc("2026-01-01T00:00:00Z")
-        let angle = sunSampler(pole, 0)(utDays(boundary)).altDeg
-        let windows = try planetParades(from: utc("2025-12-25T00:00:00Z"), to: utc("2026-01-08T00:00:00Z"),
-                                        observer: pole, minimumPlanets: 1, sunAltitudeDeg: angle)
-        XCTAssertEqual(windows.count, 1)
-        let window = try XCTUnwrap(windows.first)
-        XCTAssertEqual((window.endUtc.timeIntervalSince(boundary) * 1000).rounded(), 0, accuracy: 1)
+        for longitude in [-90.0, -80.0] {
+            let pole = try Observer(latitudeDeg: 90, longitudeDeg: longitude)
+            let angle = sunSampler(pole, 0)(utDays(boundary)).altDeg
+            let full = try sunAltitudeEvents(from: a, to: b, observer: pole, altitudeDeg: angle)
+            XCTAssertEqual(full.map(\.kind), [.rising])
+            XCTAssertEqual(full.map(\.time), [boundary])
+            let left = try sunAltitudeEvents(from: a, to: boundary, observer: pole, altitudeDeg: angle)
+            let right = try sunAltitudeEvents(from: boundary, to: b, observer: pole, altitudeDeg: angle)
+            XCTAssertTrue(left.isEmpty)
+            XCTAssertEqual(right.map(\.kind), [.rising])
+            XCTAssertEqual(right.map(\.time), [boundary])
+            let windows = try planetParades(from: a, to: b, observer: pole, minimumPlanets: 1, sunAltitudeDeg: angle)
+            XCTAssertEqual(windows.map(\.startUtc), [a])
+            XCTAssertEqual(windows.map(\.endUtc), [boundary])
+            let last = utcMs("2025-12-31T23:59:59.999Z")
+            let tail = try planetParades(from: last, to: boundary, observer: pole, minimumPlanets: 1, sunAltitudeDeg: angle)
+            XCTAssertEqual(tail.map(\.startUtc), [last])
+            XCTAssertEqual(tail.map(\.endUtc), [boundary])
+            XCTAssertTrue(try planetParades(from: boundary, to: b, observer: pole, minimumPlanets: 1, sunAltitudeDeg: angle).isEmpty)
+        }
     }
 
     func testPolarTwilightCrossesAtAFlatExtremum() throws {
         let a = utc("2026-03-05T00:00:00Z"), b = utc("2026-03-12T00:00:00Z")
-        let pole = try Observer(latitudeDeg: 90, longitudeDeg: -124.24)
         let greenwichPole = try Observer(latitudeDeg: 90, longitudeDeg: 0)
         // Longitude changes the hour-angle brackets, but at the pole it cannot change dawn.
         let reference = try sunAltitudeEvents(from: a, to: b, observer: greenwichPole, altitudeDeg: -6)
         let dawn = try XCTUnwrap(reference.first).time
-        let events = try sunAltitudeEvents(from: a, to: b, observer: pole, altitudeDeg: -6)
-        XCTAssertEqual(events.map(\.kind), [.rising])
-        XCTAssertEqual(try XCTUnwrap(events.first).time.timeIntervalSince(dawn), 0, accuracy: 1)
-        let solar = try sunEvents(from: a, to: b, observer: pole)
-        XCTAssertEqual(solar.filter { $0.kind == .civilDawn }.map(\.time), events.map(\.time))
-        let windows = try planetParades(from: a, to: b, observer: pole, minimumPlanets: 2)
-        XCTAssertEqual(windows.map(\.startUtc), [a])
-        XCTAssertEqual(windows.first?.planets.map(\.planet), [.jupiter, .uranus])
-        XCTAssertEqual(windows.map(\.endUtc), events.map(\.time))
+        for longitude in [-124.24, -124.241] {
+            let pole = try Observer(latitudeDeg: 90, longitudeDeg: longitude)
+            let events = try sunAltitudeEvents(from: a, to: b, observer: pole, altitudeDeg: -6)
+            XCTAssertEqual(events.map(\.kind), [.rising])
+            let time = try XCTUnwrap(events.first).time
+            XCTAssertEqual(time.timeIntervalSince(dawn), 0, accuracy: 1)
+            for offset in [-1.0, 1.0] {
+                let alt = sunSampler(pole, 0)(utDays(time.addingTimeInterval(offset))).altDeg
+                XCTAssertGreaterThan(offset * (alt + 6), 0)
+            }
+            let justAfter = Date(timeIntervalSince1970: ((time.timeIntervalSince1970 * 1000).rounded() + 1) / 1000)
+            let clipped = try sunAltitudeEvents(from: a, to: justAfter, observer: pole, altitudeDeg: -6)
+            XCTAssertEqual(clipped.map(\.time), [time])
+            XCTAssertEqual(clipped.map(\.kind), [.rising])
+            for end in [b, justAfter] {
+                let solar = try sunEvents(from: a, to: end, observer: pole)
+                XCTAssertEqual(solar.filter { $0.kind == .civilDawn }.map(\.time), [time])
+            }
+            let windows = try planetParades(from: a, to: b, observer: pole, minimumPlanets: 2)
+            XCTAssertEqual(windows.map(\.startUtc), [a])
+            XCTAssertEqual(windows.first?.planets.map(\.planet), [.jupiter, .uranus])
+            XCTAssertEqual(windows.map(\.endUtc), [time])
+        }
+    }
+
+    func testTwoTurnsBetweenPolarTransits() throws {
+        let march = utc("2026-03-05T00:00:00Z"), december = utc("2026-12-21T00:00:00Z")
+        let site = try Observer(latitudeDeg: 89.935, longitudeDeg: 146)
+        let solstice = try Observer(latitudeDeg: 89.9997, longitudeDeg: -120)
+        func check(_ observer: Observer, _ a: Date, _ b: Date, _ level: Double, _ count: Int, _ kinds: [AltitudeEventKind]) throws {
+            let events = try sunAltitudeEvents(from: a, to: b, observer: observer, altitudeDeg: level)
+            XCTAssertEqual(events.map(\.kind), kinds)
+            let sample = sunSampler(observer, 0)
+            for e in events {
+                let direction = e.kind == .rising ? 1.0 : -1.0
+                XCTAssertLessThan(direction * (sample(utDays(e.time.addingTimeInterval(-1))).altDeg - level), 0)
+                XCTAssertGreaterThan(direction * (sample(utDays(e.time.addingTimeInterval(1))).altDeg - level), 0)
+            }
+            let windows = try planetParades(from: a, to: b, observer: observer, minimumPlanets: count, sunAltitudeDeg: level)
+            XCTAssertEqual(windows.count, 2)
+            if count == 2, windows.count == 2 {
+                XCTAssertGreaterThan(windows[1].startUtc.timeIntervalSince(windows[0].endUtc), 100 * 60)
+            }
+        }
+        try check(site, march, march.addingTimeInterval(86400), -6, 2, [.rising, .falling, .rising])
+        try check(solstice, december, december.addingTimeInterval(2 * 86400), -23.439546153020522, 1, [.falling, .rising, .falling, .rising])
+        let gap = try planetParades(from: utc("2026-03-05T07:00:00Z"), to: utc("2026-03-05T07:30:00Z"), observer: site, minimumPlanets: 2)
+        XCTAssertTrue(gap.isEmpty)
+    }
+
+    func testSolsticeCrossingPairAndGraze() throws {
+        let a = utc("2026-12-20T00:00:00Z"), b = utc("2026-12-23T00:00:00Z")
+        for longitude in [-90.0, 0, 90] {
+            let pole = try Observer(latitudeDeg: 90, longitudeDeg: longitude)
+            XCTAssertEqual(try planetParades(from: a, to: b, observer: pole, minimumPlanets: 1, sunAltitudeDeg: -23.43985).count, 1)
+            XCTAssertTrue(try planetParades(from: a, to: b, observer: pole, minimumPlanets: 1, sunAltitudeDeg: -23.439857).isEmpty)
+        }
+    }
+
+    func testShallowCrossingsAtSupportedLimits() throws {
+        for (latitude, longitude, a, minutes) in [
+            (89.9878, -93.0, supportedMin, 20), (89.9874, -87.0, supportedMax.addingTimeInterval(-3600), 40)
+        ] {
+            let site = try Observer(latitudeDeg: latitude, longitudeDeg: longitude)
+            let b = a.addingTimeInterval(3600), time = a.addingTimeInterval(Double(minutes * 60))
+            let level = sunSampler(site, 0)(utDays(time)).altDeg
+            let events = try sunAltitudeEvents(from: a, to: b, observer: site, altitudeDeg: level)
+            XCTAssertEqual(events.map(\.kind), [.rising])
+            XCTAssertEqual(try XCTUnwrap(events.first).time.timeIntervalSince(time), 0, accuracy: 1)
+            let windows = try planetParades(from: a, to: b, observer: site, minimumPlanets: 1, sunAltitudeDeg: level)
+            XCTAssertEqual(windows.map(\.startUtc), [a])
+            XCTAssertEqual(try XCTUnwrap(windows.first).endUtc.timeIntervalSince(time), 0, accuracy: 1)
+        }
     }
 
     func testGrazingTheThresholdAtMidweekDoesNotChangeTheWholeWeek() throws {

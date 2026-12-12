@@ -78,6 +78,7 @@ Run the correctness, dependency, and package checks from the repository root:
   mise exec -- npm pack --dry-run
 )
 mise exec -- swift test -c release
+mise exec -- node --test fixtures/generate/event-grid.test.mjs fixtures/generate/parity.test.mjs
 mise exec -- node fixtures/generate/derive.mjs --check
 mise exec -- node fixtures/generate/parity.mjs --check HEAD HEAD
 mise exec -- node --test benchmarks/compare.test.mjs
@@ -89,7 +90,7 @@ The TypeScript suite includes the full-range performance smokes. `npm pack --dry
 
 Fixture refresh scripts named `refresh-*.mjs` are the only fixture scripts that use the network. Run them manually, commit raw responses, derived fixtures, and metadata together, and record request URLs in the metadata files. `refresh-horizons.mjs` and `refresh-usno.mjs` take names, or name prefixes for USNO such as `seasons-`, to fetch a subset; `retrieved.json` is merged, so the other raw files and their derived fixtures stand.
 
-Kotlin CI runs Gradle on Temurin JDK 25 with a JDK 17 compilation toolchain and also checks the source consumer with Gradle on JDK 17; it uses Kotlin 2.4.21, and the checksum-pinned Gradle 9.9.1 wrapper. Handwritten Kotlin code requires 100% JaCoCo LINE coverage; only `MoonTables.kt` and `PlanetModels.kt` coefficient declarations are excluded, and integrity tests compare every coefficient to TypeScript in source order by IEEE-754 bits. The smoke build calls all public APIs using only the public package. Android runtime testing remains separate from JVM verification.
+Kotlin CI runs Gradle on Temurin JDK 25 with a JDK 17 compilation toolchain and also checks the source consumer with Gradle on JDK 17. See the [Kotlin build](kotlin/build.gradle.kts) and the [checksum-pinned Gradle wrapper](kotlin/gradle/wrapper/gradle-wrapper.properties) for the tool versions. Handwritten Kotlin code requires 100% JaCoCo LINE coverage. Only `MoonTables.kt` and `PlanetModels.kt` coefficient declarations are excluded, and integrity tests compare every coefficient to TypeScript in source order by IEEE-754 bits. The smoke build calls all public APIs using only the public package. Android runtime testing remains separate from JVM verification.
 
 CI routes Kotlin-only changes to Kotlin, Swift-only changes to Swift and watch compilation, and TypeScript tests to TypeScript. Shared TypeScript source, fixtures, manifest/toolchain/packaged documents, and workflow changes run all ports. Main pushes run all ports; fixture derivation runs unconditionally. Performance jobs cover TypeScript, Swift, and Kotlin/JVM.
 
@@ -122,7 +123,7 @@ CI compares a pull request merge result with its target branch base SHA, or a ma
 
 Planetary workloads cover a five-planet 228-hour sky track, a 228-hour rise/set window, and a polar month. Pass `--skip '^planets/'` when the base lacks the planetary APIs. The Swift harness detects `planetEvents` in `Events.swift`; CI uses the same declaration to omit these workloads only when its base predates them. Compare new planetary workloads against the first revision with all planetary APIs, and existing workloads against the target branch.
 
-Each port's tests time a year of four-planet parade searches at Victoria with a ten-second limit. The offline fixture generator checks the search independently by intersecting the [Victoria Horizons grids](fixtures/planets/meta.json) for all seven planets and the Sun. Run `mise exec -- node fixtures/generate/derive.mjs --check` to verify those windows before checking parity.
+Each port's tests time a year of four-planet parade searches at Victoria with a ten-second limit. The offline fixture generator intersects the [Victoria Horizons grids](fixtures/planets/meta.json) for all seven planets and the Sun. Run `mise exec -- node fixtures/generate/derive.mjs --check` to verify the reference windows, then run the three language suites to compare the searches against them.
 
 SunCalc-parity workloads cover a year of `+6°` Sun altitude crossings, a year each of Sun and Moon transits, and Moon orientation over a 228-hour track. Pass `--skip '^suncalc/'` when the base lacks those APIs; the Swift harness detects `sunTransits` in `Events.swift`, and CI uses the same declaration.
 

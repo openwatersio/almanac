@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  sunEvents, moonEvents, searchMoonPhases, moonIllumination, sunAltitudeEvents, sunTransits, moonTransits, AlmanacOutOfRangeError
+  sunEvents, moonEvents, planetEvents, searchMoonPhases, moonIllumination, sunAltitudeEvents, sunTransits, moonTransits, AlmanacOutOfRangeError
 } from '../src/index.js';
 import { quantizedUt } from '../src/events.js';
 import { topoAltAzUnrefracted } from '../src/transforms.js';
@@ -325,12 +325,9 @@ it('searched quarters are self-consistent with illumination', () => {
 
 // --------------------------------------------------- latitude sweep residual
 
-// No fixture reaches the latitudes where the daily cycle flattens and the
-// altitude extremum drifts hours off transit — the offset scales as 1/cos, and
-// the Moon's fast declination rate puts it 2.28 h off at 88N and 5.75 h at
-// 88.9N, which is why the search widens its bracket from |lat| >= 85 rather
-// than 89. Inside the old 89 threshold the 85-89 band converged to a bracket
-// edge and the monotonic-segment invariant failed, so this sweep covers it.
+// The Moon's fast declination drift puts its altitude extremum 2.28 h off
+// transit at 88°N and 5.75 h off at 88.9°N. The sweep spans the switch to
+// slope checks between transits at 85° in either hemisphere.
 //
 // The invariant that holds everywhere: at a reported rise or set the body's
 // unrefracted centre altitude is exactly -(34' + its true semidiameter at the
@@ -386,10 +383,8 @@ it('every rise/set sits on the target altitude, pole to equator, both bodies', (
 // independent oracle: a 1-minute brute-force scan of the same unrefracted
 // altitude, every sign change of which must be matched one-for-one.
 //
-// This is the regression for the |lat| >= 85 threshold. At the old 89 the Moon
-// at -88.5 lost the 2026-09-26 rise and its set: the extremum sits 5.75 h off
-// transit there, past the +/-2 h bracket, so golden section returned a bracket
-// edge and the segment it produced was not monotonic.
+// At 88.5°S, the Moon's September 26 rise and set require finding a turning
+// point outside the ordinary two-hour bracket around transit.
 it('flattening band: every crossing a brute-force scan finds is reported', () => {
   const observer: Observer = { latitudeDeg: -88.5, longitudeDeg: -123.052, elevationM: 0 };
   const start = Date.parse('2026-09-10T00:00:00Z');
@@ -474,6 +469,25 @@ describe('window contract', () => {
     expect(sunEvents(t1, new Date(at), VICTORIA).some((e) => e.time.getTime() === at)).toBe(false);
     expect(sunEvents(new Date(at), t2, VICTORIA).some((e) => e.time.getTime() === at)).toBe(true);
   });
+
+  it('keeps each reported crossing when the query is clipped to its millisecond', () => {
+    const site = { latitudeDeg: 48.4284, longitudeDeg: -123.3656, elevationM: 100 };
+    const polar = { latitudeDeg: 89, longitudeDeg: -123.3656 };
+    function check(from: string, to: string, query: (x: Date, y: Date) => { time: Date; kind: string }[]) {
+      const events = query(new Date(from), new Date(to));
+      expect(events.length).toBeGreaterThan(0);
+      for (const event of events) {
+        const t = event.time, next = new Date(+t + 1);
+        expect(query(new Date(+t - 1), t)).toEqual([]);
+        expect(query(t, next)).toEqual([event]);
+        expect(query(next, new Date(+t + 1000))).toEqual([]);
+      }
+    }
+    check('2026-01-01', '2027-01-01', (x, y) => sunEvents(x, y, site).filter(e => e.kind !== 'transit'));
+    check('2026-01-01', '2027-01-01', (x, y) => moonEvents(x, y, site));
+    check('1960-03-01', '1960-04-01', (x, y) => planetEvents('mercury', x, y, polar));
+    check('1960-03-01', '1960-04-01', (x, y) => sunAltitudeEvents(x, y, polar, -4.5));
+  }, 30000);
 
   it('a moon phase at endUtc is excluded, at startUtc included', () => {
     const phase = searchMoonPhases(new Date('2026-08-01T00:00:00Z'), new Date('2026-09-01T00:00:00Z'))[0];

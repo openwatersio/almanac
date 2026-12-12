@@ -77,7 +77,8 @@ public fun planetParades(
         cursor = to
     }
 
-    // Fixed bounds keep crossing times stable across split queries.
+    // Fixed bounds keep crossings stable across split queries. Each week
+    // starts with the state before its first event unless it opens on one.
     val first = Math.floorDiv(start, WEEK_MS) * WEEK_MS
     for (week in first until end step WEEK_MS) {
         val a = Instant.ofEpochMilli(maxOf(week, SUPPORTED_MIN))
@@ -85,8 +86,6 @@ public fun planetParades(
         val middleUt = (utDays(a) + utDays(b)) / 2
         val changes = mutableListOf<StateChange>()
         val sun = sunAltitudeEvents(a, b, observer, sunAltitudeDeg)
-        // Reconcile the starting state each week. A crossing at a shared boundary can round
-        // out of both adjacent searches when the two solver estimates differ by a fraction of a ms.
         if (sun.firstOrNull()?.time != a) {
             val above = if (sun.isNotEmpty()) sun.first().kind == AltitudeEventKind.FALLING
                         else aboveWithoutCrossing(sunSampler(observer, 0.0), sunAltitudeDeg, middleUt)

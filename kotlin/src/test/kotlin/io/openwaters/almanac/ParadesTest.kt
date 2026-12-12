@@ -12,8 +12,16 @@ internal class ParadesTest {
     private val end = reference.instant("endUtc")
     private val pole = Observer(90.0, 0.0)
 
+    private fun assertCrossingDirection(observer: Observer, level: Double, event: AltitudeEvent) {
+        val sample = sunSampler(observer, 0.0)
+        val direction = if (event.kind == AltitudeEventKind.RISING) 1 else -1
+        assertTrue(direction * (sample(utDays(event.time.minusSeconds(1))).altDeg - level) < 0)
+        assertTrue(direction * (sample(utDays(event.time.plusSeconds(1))).altDeg - level) > 0)
+    }
+
     @Test fun independentHorizonsGridsAndSnapshotValues() {
-        val found = planetParades(start, end, site, reference.getValue("minimumPlanets").jsonPrimitive.int)
+        val found = planetParades(start, end, site, reference.getValue("minimumPlanets").jsonPrimitive.int,
+            reference.number("sunAltitudeDeg"))
         val expected = reference.array("windows")
         assertEquals(expected.size, found.size)
         for ((i, window) in found.withIndex()) {
@@ -28,6 +36,22 @@ internal class ParadesTest {
                 assertEquals(ParadePlanet(p.planet, planetAltAz(p.planet, t, site).altDeg, light.elongationDeg, light.magnitude), p)
             }
         }
+    }
+
+    @Test fun sixPlanetVictoriaWindowMatchesTheFebruaryHorizonsGrid() {
+        val t = Instant.parse("2026-03-01T03:00:00Z")
+        val grid = fixture("planets/altaz").jsonArray.map { it.obj() }
+            .filter { it.instant("utc") == t && it.string("mode") == "airless" }
+        assertEquals(7, grid.size)
+        val planets = grid.filter { it.number("altDeg") > -34.0 / 60 }.map { it.string("planet") }
+        assertEquals(6, planets.size)
+        val observer = grid.first().getValue("observer").obj().observer()
+        val a = t.minusSeconds(7200)
+        val b = t.plusSeconds(10800)
+        val window = planetParades(a, b, observer, 6).single()
+        assertTrue(window.startUtc <= t && t < window.endUtc)
+        assertEquals(planets, window.planets.map { it.planet.toString() })
+        assertTrue(planetParades(a, b, observer, 6, -12.0).isEmpty())
     }
 
     @Test fun venusSettingKeepsTheTwoPlanetWindowOpen() {
@@ -135,22 +159,99 @@ internal class ParadesTest {
         val a = Instant.parse("2026-03-05T00:00:00Z")
         val b = Instant.parse("2026-03-12T00:00:00Z")
         val dawn = sunAltitudeEvents(a, b, pole, -6.0).single().time
-        val window = planetParades(a, b, Observer(90.0, -124.24), 2).single()
-        assertEquals(a, window.startUtc)
-        assertTrue(abs(window.endUtc.toEpochMilli() - dawn.toEpochMilli()) < 1000)
-        assertEquals(listOf(Planet.JUPITER, Planet.URANUS), window.planets.map { it.planet })
+        for (longitude in listOf(-124.24, -124.241)) {
+            val observer = Observer(90.0, longitude)
+            val event = sunAltitudeEvents(a, b, observer, -6.0).single()
+            assertEquals(AltitudeEventKind.RISING, event.kind)
+            assertTrue(abs(event.time.toEpochMilli() - dawn.toEpochMilli()) < 1000)
+            assertCrossingDirection(observer, -6.0, event)
+            val justAfter = event.time.plusMillis(1)
+            assertEquals(event, sunAltitudeEvents(a, justAfter, observer, -6.0).single())
+            for (until in listOf(b, justAfter)) {
+                val solar = sunEvents(a, until, observer).single { it.kind == SunEventKind.CIVIL_DAWN }
+                assertEquals(event.time, solar.time)
+            }
+            val window = planetParades(a, b, observer, 2).single()
+            assertEquals(a, window.startUtc)
+            assertEquals(event.time, window.endUtc)
+            assertEquals(listOf(Planet.JUPITER, Planet.URANUS), window.planets.map { it.planet })
+        }
     }
 
-    @Test fun crossingOnAWeekBoundaryDoesNotExtendTheWindowIntoTheNextWeek() {
-        val observer = Observer(90.0, -90.0)
+    @Test fun polarDawnOnAWeekBoundaryBelongsToTheSecondWeekOnly() {
         val a = Instant.parse("2025-12-25T00:00:00Z")
         val boundary = Instant.parse("2026-01-01T00:00:00Z")
         val b = Instant.parse("2026-01-08T00:00:00Z")
-        val level = sunSampler(observer, 0.0)(utDays(boundary)).altDeg
-        val window = planetParades(a, b, observer, 1, level).single()
-        assertEquals(a, window.startUtc)
-        assertTrue(abs(window.endUtc.toEpochMilli() - boundary.toEpochMilli()) <= 1, window.endUtc.toString())
-        assertTrue(planetParades(boundary.plusMillis(1), b, observer, 1, level).isEmpty())
+        for (longitude in listOf(-90.0, -80.0)) {
+            val observer = Observer(90.0, longitude)
+            val level = sunSampler(observer, 0.0)(utDays(boundary)).altDeg
+            val event = AltitudeEvent(boundary, AltitudeEventKind.RISING)
+            assertEquals(event, sunAltitudeEvents(a, b, observer, level).single())
+            assertTrue(sunAltitudeEvents(a, boundary, observer, level).isEmpty())
+            assertEquals(event, sunAltitudeEvents(boundary, b, observer, level).single())
+            val window = planetParades(a, b, observer, 1, level).single()
+            assertEquals(a, window.startUtc)
+            assertEquals(boundary, window.endUtc)
+            val last = boundary.minusMillis(1)
+            val clipped = planetParades(last, boundary, observer, 1, level).single()
+            assertEquals(last, clipped.startUtc)
+            assertEquals(boundary, clipped.endUtc)
+            assertTrue(planetParades(boundary, b, observer, 1, level).isEmpty())
+        }
+    }
+
+    @Test fun daylightSeparatesTwoWindowsNearThePole() {
+        val observer = Observer(89.935, 146.0)
+        val a = Instant.parse("2026-03-05T00:00:00Z")
+        val b = a.plusSeconds(86400)
+        val events = sunAltitudeEvents(a, b, observer, -6.0)
+        assertEquals(listOf(AltitudeEventKind.RISING, AltitudeEventKind.FALLING, AltitudeEventKind.RISING),
+            events.map { it.kind })
+        for (event in events) assertCrossingDirection(observer, -6.0, event)
+        val windows = planetParades(a, b, observer, 2)
+        assertEquals(2, windows.size)
+        assertTrue(windows[1].startUtc > windows[0].endUtc.plusSeconds(6000))
+        val gap = Instant.parse("2026-03-05T07:00:00Z")
+        assertTrue(planetParades(gap, gap.plusSeconds(1800), observer, 2).isEmpty())
+    }
+
+    @Test fun solsticeCrossingPairAndGrazeAreIndependentOfPolarLongitude() {
+        val a = Instant.parse("2026-12-20T00:00:00Z")
+        val b = Instant.parse("2026-12-23T00:00:00Z")
+        for (longitude in listOf(-90.0, 0.0, 90.0)) {
+            val observer = Observer(90.0, longitude)
+            assertEquals(1, planetParades(a, b, observer, 1, -23.43985).size)
+            assertTrue(planetParades(a, b, observer, 1, -23.439857).isEmpty())
+        }
+    }
+
+    @Test fun twoTurnsOnTheSameSideOfTheMidpointSeparateSolsticeWindows() {
+        val observer = Observer(89.9997, -120.0)
+        val a = Instant.parse("2026-12-21T00:00:00Z")
+        val b = Instant.parse("2026-12-23T00:00:00Z")
+        val level = -23.439546153020522
+        val events = sunAltitudeEvents(a, b, observer, level)
+        val pair = listOf(AltitudeEventKind.FALLING, AltitudeEventKind.RISING)
+        assertEquals(pair + pair, events.map { it.kind })
+        for (event in events) assertCrossingDirection(observer, level, event)
+        assertEquals(2, planetParades(a, b, observer, 1, level).size)
+    }
+
+    @Test fun shallowCrossingsAtBothSupportedEdgesUseTheMeasuredSide() {
+        for ((observer, a, minutes) in listOf(
+            Triple(Observer(89.9878, -93.0), defaultSupportedStart, 20L),
+            Triple(Observer(89.9874, -87.0), defaultSupportedEnd.minusSeconds(3600), 40L)
+        )) {
+            val b = a.plusSeconds(3600)
+            val t = a.plusSeconds(minutes * 60)
+            val level = sunSampler(observer, 0.0)(utDays(t)).altDeg
+            val event = sunAltitudeEvents(a, b, observer, level).single()
+            assertEquals(AltitudeEventKind.RISING, event.kind)
+            assertTrue(abs(event.time.toEpochMilli() - t.toEpochMilli()) < 1000)
+            val window = planetParades(a, b, observer, 1, level).single()
+            assertEquals(a, window.startUtc)
+            assertTrue(abs(window.endUtc.toEpochMilli() - t.toEpochMilli()) < 1000)
+        }
     }
 
     @Test fun solarGrazeAtTheWeekMidpointCannotMakeTheWholeWeekDark() {

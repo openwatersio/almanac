@@ -26,10 +26,17 @@ export function assertSupportedWindowEnd(d: Date, minimum = SUPPORTED_MIN): void
   if (t < minimum || t > SUPPORTED_MAX) throw new AlmanacOutOfRangeError(
     `window end outside supported interval ${new Date(minimum).toISOString()} ≤ t ≤ 2101-01-01T00:00Z`);
 }
-/** Cross-port rule: all instants are integer epoch ms (JS Dates already are). */
+export function assertInRange(name: string, value: number, min: number, max: number): void {
+  if (!Number.isFinite(value) || value < min || value > max) {
+    // Invalid JavaScript inputs can have no safe string conversion.
+    throw new RangeError(`${name} out of range: ${typeof value === 'number' ? value : typeof value}`);
+  }
+}
+
 export function assertObserver(o: Observer): void {
+  if (!o || typeof o !== 'object') throw new RangeError('invalid observer');
   const { latitudeDeg: lat, longitudeDeg: lon, elevationM: elev = 0 } = o;
-  if (!(lat >= -90 && lat <= 90)) throw new RangeError(`latitudeDeg out of range: ${lat}`);
-  if (!(lon >= -180 && lon <= 180)) throw new RangeError(`longitudeDeg out of range: ${lon}`);
-  if (!(elev >= -500 && elev <= 10000)) throw new RangeError(`elevationM out of range: ${elev}`);
+  assertInRange('latitudeDeg', lat, -90, 90);
+  assertInRange('longitudeDeg', lon, -180, 180);
+  assertInRange('elevationM', elev, -500, 10000);
 }

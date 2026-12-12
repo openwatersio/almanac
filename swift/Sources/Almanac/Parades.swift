@@ -101,8 +101,7 @@ public func planetParades(
         let middleUt = (utDays(a) + utDays(b)) / 2
         var changes: [StateChange] = []
         let sun = try sunAltitudeEvents(from: a, to: b, observer: observer, altitudeDeg: sunAltitudeDeg)
-        // Adjacent solves can place a crossing just outside both weeks.
-        // Establish each body's state anew unless it crosses at the boundary.
+        // Each week starts with the state before its first event unless it opens on one.
         if sun.first?.time != a {
             let above = sun.first.map { $0.kind == .falling }
                 ?? aboveWithoutCrossing(sunSampler(observer, 0), sunAltitudeDeg, middleUt)

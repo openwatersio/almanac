@@ -8,6 +8,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { SITES as STAR_SITES, DATES as STAR_DATES, TIME as STAR_TIME, STAR_IDS } from "./refresh-stars.mjs";
 import { SOLAR_CASES, solarName, SEASON_YEARS, seasonsName } from "./refresh-usno.mjs";
 import { PATHS as SEPATH_PATHS, pathName as sepathName } from "./refresh-sepath.mjs";
+import { airlessEventGrid } from "./refresh-horizons.mjs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
@@ -1043,18 +1044,6 @@ function moonOrientationRows(moonName, sunName, s) {
   });
 }
 
-function airlessEventGrid(name) {
-  const text = raw(name);
-  assert.ok(/Date__\(UT\)__.*Azi_+\(a-app\)_+Elev/.test(text), `${name}: event grid is not airless UT`);
-  const grid = parseRawRows(text);
-  assert.equal(grid.length, 2881, `${name}: expected two-day one-minute grid`);
-  for (const { time, nums } of grid) {
-    assert.equal(nums.length, 2, `${name}: expected azimuth and elevation at ${time}`);
-    assert.ok(nums[0] >= 0 && nums[0] <= 360 && Math.abs(nums[1]) <= 90, `${name}: invalid angles at ${time}`);
-  }
-  return grid;
-}
-
 // The Victoria planet grids are at 100 m, with the Sun at sea level at the
 // same coordinates. Use the planet site with zero eye height (no horizon dip).
 // The elevation difference only affects solar parallax at twilight.
@@ -1063,7 +1052,7 @@ function deriveParades(grids, planets, requests) {
   const minimumPlanets = 3, sunAltitudeDeg = -6;
   const name = "sun-airless-twilight-vic-mar";
   assert.equal(new URL(requests[name]).searchParams.get("SITE_COORD"), `'${VIC.lon},${VIC.lat},0'`);
-  const sun = airlessEventGrid(name);
+  const sun = airlessEventGrid(name, raw(name), requests[name]);
   for (const planet of planets) {
     assert.deepEqual(grids.get(planet).observer, observer);
     assert.deepEqual(grids.get(planet).grid.map(r => r.time), sun.map(r => r.time), `${planet}: twilight grid mismatch`);
@@ -1172,7 +1161,7 @@ function derivePlanets(dates, requests) {
     const dip = heightAboveGroundM === 0 ? 0 : dips.find(r => r.observer.latitudeDeg === latitudeDeg && r.observer.elevationM === observer.elevationM && r.heightAboveGroundM === heightAboveGroundM)?.dipDeg;
     assert.ok(Number.isFinite(dip), `${name}: missing pinned horizon dip`);
     const target = dip - 34/60;
-    const grid = airlessEventGrid(name);
+    const grid = airlessEventGrid(name, raw(name), requests[name]);
     if (name.endsWith("victoria")) victoriaGrids.set(name.split("-")[1], { observer, grid });
     const crossings = [];
     for (let i = 1; i < grid.length; i++) {

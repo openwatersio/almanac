@@ -111,18 +111,13 @@ private let tangentEpsDeg = 1e-6
 private let extremumHalfWidthDays = 2.0 / 24
 /**
  * Where the daily cycle flattens the extremum drifts hours off transit — the
- * offset scales as 1/cos φ — so there the bracket is the whole half-cycle
- * instead. The threshold is 85°, not the 89° where the drift becomes dramatic:
- * the Moon's fast declination rate already puts the extremum 2.28 h off transit
- * at 88°N and 5.75 h at 88.9°N, past the ±2 h bracket, and golden section then
- * converges to a bracket edge and the monotonic-segment invariant breaks. The
- * cost of the wider threshold is a few extra golden-section steps at latitudes
- * almost nobody queries.
+ * offset scales as 1/cos φ — so check slopes between transits. The Moon's
+ * fast declination rate already puts the extremum 2.28 h off transit
+ * at 88°N and 5.75 h at 88.9°N, past the ordinary ±2 h bracket.
  */
 private let flatCycleLatitudeDeg = 85.0
 
 private let goldenSectionCap = 100
-private let bisectionCap = 60
 private let secantCap = 8
 private let hourAngleIterCap = 20
 private let moonPhaseIterCap = 50
@@ -221,7 +216,8 @@ func aboveWithoutCrossing(_ sample: Sampler, _ level: Double?, _ middleUt: Doubl
 /** −1 below, +1 above, 0 grazing (within {tangentEpsDeg}: touches, never crosses). */
 private func crossingSign(_ s: Sample, _ level: Level) -> Int {
     let f = offsetDeg(s, level)
-    if abs(f) <= tangentEpsDeg { return 0 }
+    // A support limit supplies only one side of a shallow crossing.
+    if f == 0 || (s.ut != minUt && s.ut != maxUt && abs(f) <= tangentEpsDeg) { return 0 }
     return f > 0 ? 1 : -1
 }
 
@@ -256,27 +252,28 @@ private func nextHourAngle(_ sample: Sampler, _ afterUt: Double, _ targetHaDeg: 
     return ut
 }
 
-/**
- * Refinement of the altitude extremum bracketed around `centreUt`. Evaluating the true extremum is what makes a grazing pair
- * findable: the segment on either side of it is monotonic, so bisection can
- * only miss a crossing if the extremum itself was never seen.
- *
- * `afterUt` is the previous extremum. It matters only under the widened
- * high-latitude bracket, where the half-cycle window would otherwise reach back
- * past it — and at the pole, where the daily cycle degenerates into the
- * declination's slow annual drift, unclamped golden section will happily walk
- * backwards and break the chain's ordering.
- */
-private func refineExtremum(
-    _ sample: Sampler, _ centreUt: Double, _ wantMax: Bool, _ halfWidthDays: Double, _ afterUt: Double,
-    _ flatCycle: Bool
-) -> Sample {
-    let a = max(clampUt(centreUt - halfWidthDays), afterUt)
-    let b = clampUt(centreUt + halfWidthDays)
-    if !flatCycle {
-        if let best = brentExtremum(sample, a, b, wantMax) { return best }
+private func refineExtremum(_ sample: Sampler, _ a: Double, _ b: Double, _ wantMax: Bool) -> Sample {
+    brentExtremum(sample, a, b, wantMax) ?? goldenExtremum(sample, a, b, wantMax)
+}
+
+// Declination drift can put both a maximum and a minimum between successive
+// transits. Find each reversal of the altitude slope before solving crossings.
+private func polarExtrema(_ sample: Sampler, _ a: Double, _ b: Double, _ visit: (Sample) -> Void) {
+    func slope(_ ut: Double) -> Double {
+        sample(clampUt(ut + 30 * secondDays)).altDeg - sample(clampUt(ut - 30 * secondDays)).altDeg
     }
-    return goldenExtremum(sample, a, b, wantMax)
+    let fa = slope(a), fb = slope(b)
+    var m = (a + b) / 2, fm = slope(m)
+    // Two close turns may share one side of the midpoint. If the quadratic
+    // bends toward zero inside the interval, check the actual slope extremum.
+    if fa * fm > 0 && fb * fm > 0 && 2 * (fa - 2 * fm + fb) * (fm > 0 ? 1 : -1) > abs(fa - fb) {
+        let pivot = brentExtremum({ ut in
+            Sample(ut: ut, altDeg: slope(ut), hourAngleDeg: 0, riseSetAltDeg: 0)
+        }, a, b, fm < 0)
+        if let pivot, pivot.altDeg * fm < 0 { m = pivot.ut; fm = pivot.altDeg }
+    }
+    if (fa > 0) != (fm > 0) { visit(refineExtremum(sample, a, m, fa > 0)) }
+    if (fm > 0) != (fb > 0) { visit(refineExtremum(sample, m, b, fm > 0)) }
 }
 
 /**
@@ -350,7 +347,7 @@ private func brentExtremum(_ sample: Sampler, _ a0: Double, _ b0: Double, _ want
     return nil
 }
 
-/** Golden-section search of the extremum on `[a, b]`: slow, and safe on any curve shape. */
+/** Golden-section fallback on a bracket containing one altitude extremum. */
 private func goldenExtremum(_ sample: Sampler, _ a: Double, _ b: Double, _ wantMax: Bool) -> Sample {
     var a = a
     var b = b
@@ -376,57 +373,39 @@ private func goldenExtremum(_ sample: Sampler, _ a: Double, _ b: Double, _ wantM
     return score(s1) > score(s2) ? s1 : s2
 }
 
-/**
- * The single crossing of `level` on a monotonic segment between two extrema,
- * reported from inside a verified half-second bracket.
- *
- * Between extrema the altitude offset is close to a half cosine, so the cosine
- * through the two endpoints predicts the crossing to within a minute for the
- * Sun and a few minutes for the Moon, with no probe at all. Secant steps from
- * that estimate reach the second in one or two probes, and one more probe on
- * the side the last sign points to proves the bracket. Anything that escapes
- * the segment, stalls, or fails the proof falls back to the quadratically
- * accelerated bracketed search with bisection behind it.
- */
-private func solveCrossing(_ sample: Sampler, _ level: Level, _ s0: Sample, _ s1: Sample) -> Double {
-    var a = s0.ut
-    var b = s1.ut
-    let belowAtA = offsetDeg(s0, level) < 0
-    // Normalized to an ascending crossing. Endpoint geometry has already been evaluated.
-    func f(_ ut: Double) -> Double {
-        (belowAtA ? 1 : -1) * offsetDeg(
-            ut == s0.ut ? s0 : ut == s1.ut ? s1 : sample(ut), level
-        )
+// Return the crossing on the same integer millisecond grid for every
+// query. The sign normalizes both directions to an ascending crossing.
+private func crossingTime(
+    _ sample: Sampler, _ level: Level, _ left: Sample, _ right: Sample, _ sign: Int
+) -> Date {
+    assertReached(left.ut < right.ut, "altitude crossing bracket")
+    func offset(_ ms: Double) -> Double {
+        Double(sign) * offsetDeg(sample(utDays(Date(timeIntervalSince1970: ms / 1000))), level)
     }
-    let targetDeg = level ?? (s0.riseSetAltDeg + s1.riseSetAltDeg) / 2
-    if let secant = secantCrossing(f, a, b, s0, s1, targetDeg) { return secant }
-    if let root = search(f, a, b, 0.25, iterLimit: bisectionCap, what: "altitude crossing") {
-        // A derivative-based estimate alone does not establish a time bound.
-        // Accept only a verified half-second bracket, including near grazes.
-        let left = max(a, root - timeTolDays / 4)
-        let right = min(b, root + timeTolDays / 4)
-        if f(left) < 0 && f(right) >= 0 { return (left + right) / 2 }
+    let targetDeg = level ?? (left.riseSetAltDeg + right.riseSetAltDeg) / 2
+    var lo = (dateFromUt(left.ut).timeIntervalSince1970 * 1000).rounded(.towardZero) - 1
+    var hi = (dateFromUt(right.ut).timeIntervalSince1970 * 1000).rounded(.towardZero) + 1
+    if let ms = secantCrossing(offset, lo, hi, left, right, targetDeg) {
+        return Date(timeIntervalSince1970: ms / 1000)
     }
-    for _ in 0..<bisectionCap {
-        if b - a < timeTolDays { return (a + b) / 2 }
-        let mid = (a + b) / 2
-        if (offsetDeg(sample(mid), level) < 0) == belowAtA { a = mid } else { b = mid }
+
+    // A flat or asymmetric segment can defeat the cosine estimate. Bisect
+    // the original bracket until its endpoints are adjacent milliseconds.
+    while hi - lo > 1 {
+        let mid = floor((lo + hi) / 2)
+        let f = offset(mid)
+        assertReached(f.isFinite, "altitude crossing")
+        if f == 0 { return Date(timeIntervalSince1970: mid / 1000) }
+        if f < 0 { lo = mid } else { hi = mid }
     }
-    assertReached(false, "crossing bisection")
-    return (a + b) / 2
+    return Date(timeIntervalSince1970: (lo >= 0 ? lo : hi) / 1000) // TimeClip truncates toward zero.
 }
 
-/**
- * Secant refinement of the ascending crossing of `f` on `[a, b]`, started from
- * the half cosine that the sine of altitude follows between two extrema.
- * Returns the root inside a proven half-second bracket, or `nil` when the
- * caller should run the bracketed search.
- */
+// Start with a half cosine through the extrema. Accept a secant estimate
+// only at an exact zero or between adjacent milliseconds of opposite sign.
 private func secantCrossing(
-    _ f: (Double) -> Double, _ a: Double, _ b: Double, _ s0: Sample, _ s1: Sample, _ targetDeg: Double
+    _ f: (Double) -> Double, _ lo: Double, _ hi: Double, _ s0: Sample, _ s1: Sample, _ targetDeg: Double
 ) -> Double? {
-    // sin(alt) ≈ c + amp·cos(π (t − a) / (b − a)) passes through both extrema; a
-    // constant declination and no parallax would make it exact.
     let g0 = sin(s0.altDeg * DEG2RAD)
     let g1 = sin(s1.altDeg * DEG2RAD)
     let c = (g0 + g1) / 2
@@ -434,29 +413,25 @@ private func secantCrossing(
     let ratio = (sin(targetDeg * DEG2RAD) - c) / amp
     if !(abs(ratio) < 1) { return nil }
     let theta = acos(ratio)
-    var t = a + theta * (b - a) / Double.pi
-    var slope = abs(amp) * sin(theta) * Double.pi / (b - a) / cos(targetDeg * DEG2RAD) * RAD2DEG
-    var ft = f(t)
+    let span = s1.ut - s0.ut
+    var ms = (dateFromUt(s0.ut + theta * span / Double.pi).timeIntervalSince1970 * 1000).rounded(.towardZero)
+    var slope = abs(amp) * sin(theta) * Double.pi / span / cos(targetDeg * DEG2RAD) * RAD2DEG
+    var ft = f(ms)
     for _ in 0..<secantCap {
-        let step = -ft / slope
+        if ft == 0 { return ms }
+        var step = floor(-ft * 86_400_000 / slope + 0.5)
         if !step.isFinite { return nil }
-        if abs(step) < timeTolDays / 4 {
-            // The last sign says which side the root is on: prove a half-second
-            // bracket there, then report the secant root itself, held inside the
-            // bracket, so the answer does not jump with the side the probe picked.
-            if ft < 0 {
-                let right = min(b, t + timeTolDays / 2)
-                return f(right) >= 0 ? min(t + step, right) : nil
-            }
-            let left = max(a, t - timeTolDays / 2)
-            return f(left) < 0 ? max(left, t + step) : nil
-        }
-        let next = t + step
-        if next <= a || next >= b { return nil }
-        let fNext = f(next)
-        slope = (fNext - ft) / (next - t)
-        t = next
-        ft = fNext
+        // A sub-ms step still needs a probe on the other side.
+        if step == 0 { step = ft < 0 ? 1 : -1 }
+        if step <= lo - ms || step >= hi - ms { return nil }
+        let next = ms + step
+        let fn = f(next)
+        if !fn.isFinite { return nil }
+        if fn == 0 { return next }
+        if abs(step) == 1 && ft * fn < 0 { return abs(ms) < abs(next) ? ms : next }
+        slope = (fn - ft) * 86_400_000 / step
+        ms = next
+        ft = fn
     }
     return nil
 }
@@ -469,8 +444,8 @@ private struct LevelSpec<K: Sendable>: Sendable { let level: Level; let rising: 
  * Walk the window one half-cycle at a time, refining each altitude extremum and
  * solving every monotonic segment between consecutive extrema for every target
  * level. The chain starts a full cycle before `startUt` so the segment
- * containing the window's first instant is covered, and runs one extremum past
- * `endUt` so an event just inside the window's end is too. `transitKind` is
+ * containing the window's first instant is covered. The walk continues past
+ * `endUt` until the last segment is resolved. `transitKind` is
  * emitted at each hour angle 0 and `lowerTransitKind` at each hour angle 180.
  * With no levels the extrema are never refined: the hour-angle chain alone
  * places the transits.
@@ -486,11 +461,10 @@ private func searchAltitudeEvents<K>(
     cycleDays: Double,
     flatCycle: Bool, minimumUt: Double = minUt
 ) throws -> [(time: Date, kind: K)] {
-    let halfWidthDays = flatCycle ? cycleDays / 2 : extremumHalfWidthDays
-    var found: [(ut: Double, kind: K)] = []
-    func emit(_ ut: Double, _ kind: K) {
-        let q = quantizedUt(ut)
-        if q >= startUt && q < endUt { found.append((ut, kind)) }   // half-open [start, end), judged on the reported instant
+    var found: [(time: Date, kind: K)] = []
+    func emit(_ time: Date, _ kind: K) {
+        let q = utDays(time)
+        if q >= startUt && q < endUt { found.append((time, kind)) }
     }
 
     // The chain's first point need not be an extremum: between any instant and
@@ -505,20 +479,7 @@ private func searchAltitudeEvents<K>(
     // slope. Compare the definite sides around it to distinguish a crossing.
     var previous = Array(repeating: s0, count: levels.count)
     var pending = false
-    let stepCap = Int((2 * (endUt - s0.ut) / cycleDays).rounded(.up)) + 8
-    var steps = 0
-    while (s0.ut < endUt || pending) && s0.ut < maxUt {
-        assertReached(steps < stepCap, "extremum chain")
-        steps += 1
-        let atRangeEnd = nextEst >= maxUt
-        // At the supported-interval edge the boundary instant stands in for the
-        // extremum we are not allowed to probe past. The segment up to it is
-        // still monotonic, so any crossing inside the window is still found.
-        let s1 = atRangeEnd ? sample(maxUt)
-            : levels.isEmpty ? sample(nextEst)
-            : refineExtremum(sample, nextEst, nextIsMax, halfWidthDays, s0.ut, flatCycle)
-        assertReached(s1.ut > s0.ut, "extremum chain ordering")
-
+    func visit(_ s1: Sample) {
         pending = false
         let canEmit = quantizedUt(s1.ut) >= startUt
         for (i, spec) in levels.enumerated() {
@@ -527,10 +488,26 @@ private func searchAltitudeEvents<K>(
             let left = previous[i]
             previous[i] = s1
             if canEmit && crossingSign(left, spec.level) * sign < 0 {
-                emit(solveCrossing(sample, spec.level, left, s1), sign > 0 ? spec.rising : spec.falling)
+                let time = crossingTime(sample, spec.level, left, s1, sign)
+                emit(time, sign > 0 ? spec.rising : spec.falling)
             }
         }
-        if let transit = nextIsMax ? transitKind : lowerTransitKind, !atRangeEnd { emit(nextEst, transit) }
+    }
+    let stepCap = Int((2 * (endUt - s0.ut) / cycleDays).rounded(.up)) + 8
+    var steps = 0
+    while (s0.ut < endUt || pending) && s0.ut < maxUt {
+        assertReached(steps < stepCap, "extremum chain")
+        steps += 1
+        let atRangeEnd = nextEst >= maxUt
+        let s1 = atRangeEnd || flatCycle || levels.isEmpty ? sample(min(nextEst, maxUt))
+            : refineExtremum(sample, max(s0.ut, clampUt(nextEst - extremumHalfWidthDays)),
+                             clampUt(nextEst + extremumHalfWidthDays), nextIsMax)
+        assertReached(s1.ut > s0.ut, "extremum chain ordering")
+        if flatCycle && !levels.isEmpty { polarExtrema(sample, s0.ut, s1.ut, visit) }
+        visit(s1)
+        if let transit = nextIsMax ? transitKind : lowerTransitKind, !atRangeEnd {
+            emit(try normalized(dateFromUt(nextEst)), transit)
+        }
 
         s0 = s1
         if atRangeEnd { break }
@@ -538,8 +515,7 @@ private func searchAltitudeEvents<K>(
         nextEst = nextHourAngle(sample, nextEst, nextIsMax ? 0 : 180, haRateDegPerDay)
     }
 
-    found.sort { $0.ut < $1.ut }
-    return try found.map { (try normalized(dateFromUt($0.ut)), $0.kind) }
+    return found.sorted { $0.time < $1.time }
 }
 
 private let sunLevels: [LevelSpec<SunEventKind>] = [

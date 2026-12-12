@@ -327,9 +327,8 @@ final class EventsTests: XCTestCase {
 
     // --------------------------------------------------- latitude sweep residual
 
-    // No fixture reaches the latitudes where the daily cycle flattens and the
-    // altitude extremum drifts hours off transit. The invariant that holds
-    // everywhere: at a reported rise or set the body's unrefracted centre
+    // The sweep spans the switch to slope checks between transits at 85° in
+    // either hemisphere. At a reported rise or set the body's unrefracted centre
     // altitude is exactly -(34' + its true semidiameter at the topocentric
     // distance). The residual is normalised by the local altitude rate, so the
     // assertion is the algorithm's own contract at every latitude.
@@ -391,10 +390,8 @@ final class EventsTests: XCTestCase {
     // independent oracle: a 1-minute brute-force scan of the same unrefracted
     // altitude, every sign change of which must be matched one-for-one.
     //
-    // This is the regression for the |lat| >= 85 threshold. At the old 89 the
-    // Moon at -88.5 lost the 2026-09-26 rise and its set: the extremum sits
-    // 5.75 h off transit there, past the +/-2 h bracket, so golden section
-    // returned a bracket edge and the segment it produced was not monotonic.
+    // At 88.5°S the Moon's September 26 rise and set require finding a
+    // turning point outside the ordinary two-hour bracket around transit.
     func testFlatteningBandBruteForceOracle() throws {
         let observer = try Observer(latitudeDeg: -88.5, longitudeDeg: -123.052, elevationM: 0)
         let start = utc("2026-09-10T00:00:00Z")
@@ -499,6 +496,42 @@ final class EventsTests: XCTestCase {
         guard let at = transit?.time else { return }
         XCTAssertFalse(try sunEvents(from: t1, to: at, observer: Self.victoria).contains { $0.time == at })
         XCTAssertTrue(try sunEvents(from: at, to: t2, observer: Self.victoria).contains { $0.time == at })
+    }
+
+    func testCrossingsInOneMillisecondWindows() throws {
+        typealias Crossing = (time: Date, kind: String)
+        func check(_ start: Date, _ end: Date, _ query: (Date, Date) throws -> [Crossing]) throws {
+            let events = try query(start, end)
+            XCTAssertFalse(events.isEmpty)
+            for event in events {
+                let ms = (event.time.timeIntervalSince1970 * 1000).rounded()
+                let previous = Date(timeIntervalSince1970: (ms - 1) / 1000)
+                let next = Date(timeIntervalSince1970: (ms + 1) / 1000)
+                XCTAssertTrue(try query(previous, event.time).isEmpty, "\(event.kind) @ \(ms)")
+                let clipped = try query(event.time, next)
+                XCTAssertEqual(clipped.map(\.time), [event.time], "\(event.kind) @ \(ms)")
+                XCTAssertEqual(clipped.map(\.kind), [event.kind], "\(event.kind) @ \(ms)")
+                XCTAssertTrue(try query(next, event.time.addingTimeInterval(1)).isEmpty, "\(event.kind) @ \(ms)")
+            }
+        }
+
+        let site = try Observer(latitudeDeg: 48.4284, longitudeDeg: -123.3656, elevationM: 100)
+        let start = utc("2026-01-01T00:00:00Z"), end = utc("2027-01-01T00:00:00Z")
+        try check(start, end) { a, b in
+            try sunEvents(from: a, to: b, observer: site).filter { $0.kind != .transit }.map { ($0.time, $0.kind.rawValue) }
+        }
+        try check(start, end) { a, b in
+            try moonEvents(from: a, to: b, observer: site).map { ($0.time, $0.kind.rawValue) }
+        }
+
+        let polar = try Observer(latitudeDeg: 89, longitudeDeg: -123.3656, elevationM: 0)
+        let march = utc("1960-03-01T00:00:00Z"), april = utc("1960-04-01T00:00:00Z")
+        try check(march, april) { a, b in
+            try planetEvents(.mercury, from: a, to: b, observer: polar).map { ($0.time, $0.kind.rawValue) }
+        }
+        try check(march, april) { a, b in
+            try sunAltitudeEvents(from: a, to: b, observer: polar, altitudeDeg: -4.5).map { ($0.time, $0.kind.rawValue) }
+        }
     }
 
     func testWindowHalfOpenMoonPhase() throws {

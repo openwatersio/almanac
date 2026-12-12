@@ -23,7 +23,7 @@
 // and `NextMoonQuarter` (~5362).
 
 import {
-    Observer, type Planet, assertObserver, assertPlanet, assertSupported, assertSupportedWindowEnd,
+    Observer, type Planet, assertInRange, assertObserver, assertPlanet, assertSupported, assertSupportedWindowEnd,
     SUPPORTED_MIN, MOON_TRANSIT_MIN, SUPPORTED_MAX
 } from './types.js';
 import { dateFromUt, ttDaysFromUt, utDays } from './time.js';
@@ -104,18 +104,13 @@ const TANGENT_EPS_DEG = 1e-6;
 const EXTREMUM_HALF_WIDTH_DAYS = 2 / 24;
 /**
  * Where the daily cycle flattens the extremum drifts hours off transit — the
- * offset scales as 1/cos φ — so there the bracket is the whole half-cycle
- * instead. The threshold is 85°, not the 89° where the drift becomes dramatic:
- * the Moon's fast declination rate already puts the extremum 2.28 h off transit
- * at 88°N and 5.75 h at 88.9°N, past the ±2 h bracket, and golden section then
- * converges to a bracket edge and the monotonic-segment invariant breaks. The
- * cost of the wider threshold is a few extra golden-section steps at latitudes
- * almost nobody queries.
+ * offset scales as 1/cos φ — so check slopes between transits. The Moon's
+ * fast declination rate already puts the extremum 2.28 h off transit
+ * at 88°N and 5.75 h at 88.9°N, past the ordinary ±2 h bracket.
  */
 const FLAT_CYCLE_LATITUDE_DEG = 85;
 
 const GOLDEN_SECTION_CAP = 100;
-const BISECTION_CAP = 60;
 const SECANT_CAP = 8;
 const HOUR_ANGLE_ITER_CAP = 20;
 const MOON_PHASE_ITER_CAP = 50;
@@ -212,6 +207,9 @@ export function aboveWithoutCrossing(sample: Sampler, level: Level, middleUt: nu
 /** −1 below, +1 above, 0 grazing (within {@link TANGENT_EPS_DEG}: touches, never crosses). */
 function crossingSign(s: Sample, level: Level): number {
     const f = offsetDeg(s, level);
+    // Only one side is available at a support limit. A shallow crossing
+    // there would be lost if the endpoint were treated as a graze.
+    if (s.ut === MIN_UT || s.ut === MAX_UT) return Math.sign(f);
     return Math.abs(f) <= TANGENT_EPS_DEG ? 0 : Math.sign(f);
 }
 
@@ -246,28 +244,27 @@ function nextHourAngle(sample: Sampler, afterUt: number, targetHaDeg: number, ra
     return ut;
 }
 
-/**
- * Refinement of the altitude extremum bracketed around `centreUt`. Evaluating the true extremum is what makes a grazing pair
- * findable: the segment on either side of it is monotonic, so bisection can
- * only miss a crossing if the extremum itself was never seen.
- *
- * `afterUt` is the previous extremum. It matters only under the widened
- * high-latitude bracket, where the half-cycle window would otherwise reach back
- * past it — and at the pole, where the daily cycle degenerates into the
- * declination's slow annual drift, unclamped golden section will happily walk
- * backwards and break the chain's ordering.
- */
-function refineExtremum(
-    sample: Sampler, centreUt: number, wantMax: boolean, halfWidthDays: number, afterUt: number,
-    flatCycle: boolean
-): Sample {
-    const a = Math.max(clampUt(centreUt - halfWidthDays), afterUt);
-    const b = clampUt(centreUt + halfWidthDays);
-    if (!flatCycle) {
-        const best = brentExtremum(sample, a, b, wantMax);
-        if (best !== null) return best;
+/** Locate the turning point so a grazing pair has a separate bracket on each side. */
+function refineExtremum(sample: Sampler, a: number, b: number, wantMax: boolean): Sample {
+    return brentExtremum(sample, a, b, wantMax) ?? goldenExtremum(sample, a, b, wantMax);
+}
+
+// Declination drift can put both a maximum and a minimum between successive
+// transits. Find each reversal of the altitude slope before solving crossings.
+function polarExtrema(sample: Sampler, a: number, b: number, visit: (s: Sample) => void) {
+    const slope = (ut: number) => sample(clampUt(ut + 30 * SECOND_DAYS)).altDeg
+        - sample(clampUt(ut - 30 * SECOND_DAYS)).altDeg;
+    const fa = slope(a), fb = slope(b);
+    let m = (a + b) / 2, fm = slope(m);
+    // Two close turns can lie on the same side of the midpoint. If the
+    // quadratic through the three slopes bends toward zero inside the
+    // interval, check its prediction against the actual slope extremum.
+    if (fa * fm > 0 && fb * fm > 0 && 2 * (fa - 2 * fm + fb) * Math.sign(fm) > Math.abs(fa - fb)) {
+        const pivot = brentExtremum(ut => ({ ut, altDeg: slope(ut), hourAngleDeg: 0, riseSetAltDeg: 0 }), a, b, fm < 0);
+        if (pivot && pivot.altDeg * fm < 0) { m = pivot.ut; fm = pivot.altDeg; }
     }
-    return goldenExtremum(sample, a, b, wantMax);
+    if ((fa > 0) !== (fm > 0)) visit(refineExtremum(sample, a, m, fa > 0));
+    if ((fm > 0) !== (fb > 0)) visit(refineExtremum(sample, m, b, fm > 0));
 }
 
 /**
@@ -341,7 +338,7 @@ function brentExtremum(sample: Sampler, a0: number, b0: number, wantMax: boolean
     return null;
 }
 
-/** Golden-section search of the extremum on `[a, b]`: slow, and safe on any curve shape. */
+/** Golden-section fallback on a bracket containing one altitude extremum. */
 function goldenExtremum(sample: Sampler, a: number, b: number, wantMax: boolean): Sample {
     let x1 = b - INV_PHI * (b - a);
     let x2 = a + INV_PHI * (b - a);
@@ -366,57 +363,36 @@ function goldenExtremum(sample: Sampler, a: number, b: number, wantMax: boolean)
 }
 
 /**
- * The single crossing of `level` on a monotonic segment between two extrema,
- * reported from inside a verified half-second bracket.
- *
- * Between extrema the altitude offset is close to a half cosine, so the cosine
- * through the two endpoints predicts the crossing to within a minute for the
- * Sun and a few minutes for the Moon, with no probe at all. Secant steps from
- * that estimate reach the second in one or two probes, and one more probe on
- * the side the last sign points to proves the bracket. Anything that escapes
- * the segment, stalls, or fails the proof falls back to the quadratically
- * accelerated bracketed search with bisection behind it.
+ * Return the crossing on the same integer millisecond grid for every
+ * query. The sign normalizes both directions to an ascending crossing.
  */
-function solveCrossing(sample: Sampler, level: Level, s0: Sample, s1: Sample): number {
-    let a = s0.ut;
-    let b = s1.ut;
-    const belowAtA = offsetDeg(s0, level) < 0;
-    // Normalized to an ascending crossing. Endpoint geometry has already been evaluated.
-    const f = (ut: number) => (belowAtA ? 1 : -1) * offsetDeg(
-        ut === s0.ut ? s0 : ut === s1.ut ? s1 : sample(ut), level
-    );
-    const targetDeg = level === null ? (s0.riseSetAltDeg + s1.riseSetAltDeg) / 2 : level;
-    const secant = secantCrossing(f, a, b, s0, s1, targetDeg);
-    if (secant !== null) return secant;
-    const root = search(f, a, b, 0.25, BISECTION_CAP, 'altitude crossing');
-    if (root !== null) {
-        // A derivative-based estimate alone does not establish a time bound.
-        // Accept only a verified half-second bracket, including near grazes.
-        const left = Math.max(a, root - TIME_TOL_DAYS / 4);
-        const right = Math.min(b, root + TIME_TOL_DAYS / 4);
-        if (f(left) < 0 && f(right) >= 0) return (left + right) / 2;
+function crossingTime(sample: Sampler, level: Level, left: Sample, right: Sample, sign: number): Date {
+    assertReached(left.ut < right.ut, 'altitude crossing bracket');
+    const offset = (ms: number) => sign * offsetDeg(sample(utDays(new Date(ms))), level);
+    const targetDeg = level ?? (left.riseSetAltDeg + right.riseSetAltDeg) / 2;
+    let lo = dateFromUt(left.ut).getTime() - 1;
+    let hi = dateFromUt(right.ut).getTime() + 1;
+    const ms = secantCrossing(offset, lo, hi, left, right, targetDeg);
+    if (ms !== null) return new Date(ms);
+
+    // A flat or asymmetric segment can defeat the cosine estimate. Bisect
+    // the original bracket until its endpoints are adjacent milliseconds.
+    while (hi - lo > 1) {
+        const mid = Math.floor((lo + hi) / 2);
+        const f = offset(mid);
+        assertReached(Number.isFinite(f), 'altitude crossing');
+        if (f === 0) return new Date(mid);
+        if (f < 0) lo = mid;
+        else hi = mid;
     }
-    for (let i = 0; i < BISECTION_CAP; i++) {
-        if (b - a < TIME_TOL_DAYS) return (a + b) / 2;
-        const mid = (a + b) / 2;
-        if ((offsetDeg(sample(mid), level) < 0) === belowAtA) a = mid;
-        else b = mid;
-    }
-    assertReached(false, 'crossing bisection');
-    return (a + b) / 2;
+    return new Date(lo >= 0 ? lo : hi); // TimeClip truncates toward zero.
 }
 
-/**
- * Secant refinement of the ascending crossing of `f` on `[a, b]`, started from
- * the half cosine that the sine of altitude follows between two extrema.
- * Returns the root inside a proven half-second bracket, or `null` when the
- * caller should run the bracketed search.
- */
+/** Start with a half cosine through the extrema. Accept a secant estimate
+ * only at an exact zero or between adjacent milliseconds of opposite sign. */
 function secantCrossing(
-    f: (ut: number) => number, a: number, b: number, s0: Sample, s1: Sample, targetDeg: number
+    f: (ms: number) => number, lo: number, hi: number, s0: Sample, s1: Sample, targetDeg: number
 ): number | null {
-    // sin(alt) ≈ c + amp·cos(π (t − a) / (b − a)) passes through both extrema; a
-    // constant declination and no parallax would make it exact.
     const g0 = Math.sin(s0.altDeg * DEG2RAD);
     const g1 = Math.sin(s1.altDeg * DEG2RAD);
     const c = (g0 + g1) / 2;
@@ -424,29 +400,25 @@ function secantCrossing(
     const ratio = (Math.sin(targetDeg * DEG2RAD) - c) / amp;
     if (!(Math.abs(ratio) < 1)) return null;
     const theta = Math.acos(ratio);
-    let t = a + theta * (b - a) / Math.PI;
-    let slope = Math.abs(amp) * Math.sin(theta) * Math.PI / (b - a) / Math.cos(targetDeg * DEG2RAD) * RAD2DEG;
-    let ft = f(t);
+    const span = s1.ut - s0.ut;
+    let ms = dateFromUt(s0.ut + theta * span / Math.PI).getTime();
+    let slope = Math.abs(amp) * Math.sin(theta) * Math.PI / span / Math.cos(targetDeg * DEG2RAD) * RAD2DEG;
+    let ft = f(ms);
     for (let i = 0; i < SECANT_CAP; i++) {
-        const step = -ft / slope;
+        if (ft === 0) return ms;
+        let step = Math.round(-ft * 86400000 / slope);
         if (!Number.isFinite(step)) return null;
-        if (Math.abs(step) < TIME_TOL_DAYS / 4) {
-            // The last sign says which side the root is on: prove a half-second
-            // bracket there, then report the secant root itself, held inside the
-            // bracket, so the answer does not jump with the side the probe picked.
-            if (ft < 0) {
-                const right = Math.min(b, t + TIME_TOL_DAYS / 2);
-                return f(right) >= 0 ? Math.min(t + step, right) : null;
-            }
-            const left = Math.max(a, t - TIME_TOL_DAYS / 2);
-            return f(left) < 0 ? Math.max(left, t + step) : null;
-        }
-        const next = t + step;
-        if (next <= a || next >= b) return null;
-        const fNext = f(next);
-        slope = (fNext - ft) / (next - t);
-        t = next;
-        ft = fNext;
+        // A sub-ms step still needs a probe on the other side.
+        if (step === 0) step = ft < 0 ? 1 : -1;
+        if (step <= lo - ms || step >= hi - ms) return null;
+        const next = ms + step;
+        const fn = f(next);
+        if (!Number.isFinite(fn)) return null;
+        if (fn === 0) return next;
+        if (Math.abs(step) === 1 && ft * fn < 0) return Math.abs(ms) < Math.abs(next) ? ms : next;
+        slope = (fn - ft) * 86400000 / step;
+        ms = next;
+        ft = fn;
     }
     return null;
 }
@@ -459,8 +431,8 @@ interface LevelSpec<K extends string> { level: Level; rising: K; falling: K; }
  * Walk the window one half-cycle at a time, refining each altitude extremum and
  * solving every monotonic segment between consecutive extrema for every target
  * level. The chain starts a full cycle before `startUt` so the segment
- * containing the window's first instant is covered, and runs one extremum past
- * `endUt` so an event just inside the window's end is too. `transitKind` is
+ * containing the window's first instant is covered. The walk continues past
+ * `endUt` until the last segment is resolved. `transitKind` is
  * emitted at each hour angle 0 and `lowerTransitKind` at each hour angle 180.
  * With no levels the extrema are never refined: the hour-angle chain alone
  * places the transits.
@@ -476,11 +448,10 @@ function searchAltitudeEvents<K extends string>(
     cycleDays: number,
     flatCycle: boolean, minUt = MIN_UT
 ): { time: Date; kind: K }[] {
-    const extremumHalfWidthDays = flatCycle ? cycleDays / 2 : EXTREMUM_HALF_WIDTH_DAYS;
-    const found: { ut: number; kind: K }[] = [];
-    const emit = (ut: number, kind: K) => {
-        const q = quantizedUt(ut);
-        if (q >= startUt && q < endUt) found.push({ ut, kind });   // half-open [start, end), judged on the reported instant
+    const found: { time: Date; kind: K }[] = [];
+    const emit = (time: Date, kind: K) => {
+        const q = utDays(time);
+        if (q >= startUt && q < endUt) found.push({ time, kind });
     };
 
     // The chain's first point need not be an extremum: between any instant and
@@ -496,19 +467,7 @@ function searchAltitudeEvents<K extends string>(
     // the next definite sample distinguishes a touch from a crossing.
     const previous = levels.map(() => s0);
     let pending = false;
-    const stepCap = Math.ceil(2 * (endUt - s0.ut) / cycleDays) + 8;
-    let steps = 0;
-    while ((s0.ut < endUt || pending) && s0.ut < MAX_UT) {
-        assertReached(steps++ < stepCap, 'extremum chain');
-        const atRangeEnd = nextEst >= MAX_UT;
-        // At the supported-interval edge the boundary instant stands in for the
-        // extremum we are not allowed to probe past. The segment up to it is
-        // still monotonic, so any crossing inside the window is still found.
-        const s1 = atRangeEnd ? sample(MAX_UT)
-            : levels.length === 0 ? sample(nextEst)
-            : refineExtremum(sample, nextEst, nextIsMax, extremumHalfWidthDays, s0.ut, flatCycle);
-        assertReached(s1.ut > s0.ut, 'extremum chain ordering');
-
+    function visit(s1: Sample) {
         pending = false;
         const canEmit = quantizedUt(s1.ut) >= startUt;
         for (let i = 0; i < levels.length; i++) {
@@ -518,10 +477,23 @@ function searchAltitudeEvents<K extends string>(
             const left = previous[i];
             previous[i] = s1;
             if (canEmit && crossingSign(left, spec.level) * sign < 0)
-                emit(solveCrossing(sample, spec.level, left, s1), sign > 0 ? spec.rising : spec.falling);
+                emit(crossingTime(sample, spec.level, left, s1, sign),
+                    sign > 0 ? spec.rising : spec.falling);
         }
+    }
+    const stepCap = Math.ceil(2 * (endUt - s0.ut) / cycleDays) + 8;
+    let steps = 0;
+    while ((s0.ut < endUt || pending) && s0.ut < MAX_UT) {
+        assertReached(steps++ < stepCap, 'extremum chain');
+        const atRangeEnd = nextEst >= MAX_UT;
+        const s1 = atRangeEnd || flatCycle || levels.length === 0 ? sample(Math.min(nextEst, MAX_UT))
+            : refineExtremum(sample, Math.max(s0.ut, clampUt(nextEst - EXTREMUM_HALF_WIDTH_DAYS)),
+                clampUt(nextEst + EXTREMUM_HALF_WIDTH_DAYS), nextIsMax);
+        assertReached(s1.ut > s0.ut, 'extremum chain ordering');
+        if (flatCycle && levels.length) polarExtrema(sample, s0.ut, s1.ut, visit);
+        visit(s1);
         const transit = nextIsMax ? transitKind : lowerTransitKind;
-        if (transit !== null && !atRangeEnd) emit(nextEst, transit);
+        if (transit !== null && !atRangeEnd) emit(dateFromUt(nextEst), transit);
 
         s0 = s1;
         if (atRangeEnd) break;
@@ -529,8 +501,7 @@ function searchAltitudeEvents<K extends string>(
         nextEst = nextHourAngle(sample, nextEst, nextIsMax ? 0 : 180, haRateDegPerDay);
     }
 
-    found.sort((a, b) => a.ut - b.ut);
-    return found.map((e) => ({ time: dateFromUt(e.ut), kind: e.kind }));
+    return found.sort((a, b) => a.time.getTime() - b.time.getTime());
 }
 
 const SUN_LEVELS: readonly LevelSpec<SunEventKind>[] = [
@@ -618,7 +589,7 @@ export function planetEvents(planet: Planet, startUtc: Date, endUtc: Date, obser
  * returns an empty list.
  */
 export function sunAltitudeEvents(startUtc: Date, endUtc: Date, observer: Observer, altitudeDeg: number): AltitudeEvent[] {
-    if (!(altitudeDeg >= -90 && altitudeDeg <= 90)) throw new RangeError(`altitudeDeg out of range: ${altitudeDeg}`);
+    assertInRange('altitudeDeg', altitudeDeg, -90, 90);
     assertSupported(startUtc);
     assertSupportedWindowEnd(endUtc);
     assertObserver(observer);

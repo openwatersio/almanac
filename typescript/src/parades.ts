@@ -81,9 +81,8 @@ export function planetParades(
         cursor = to;
     }
 
-    // Fixed bounds keep crossings stable across split queries. Seed each
-    // block independently: a crossing at the join can round out of both
-    // half-open searches. Only an actual state change advances the cursor.
+    // Fixed bounds keep crossings stable across split queries. Each week
+    // starts with the state before its first event unless it opens on one.
     const first = Math.floor(start / WEEK_MS) * WEEK_MS;
     for (let week = first; week < end; week += WEEK_MS) {
         const a = new Date(Math.max(week, SUPPORTED_MIN));

@@ -26,7 +26,7 @@ dependencies {
 }
 ```
 
-The independent [`smoke`](smoke) composite build demonstrates source consumption without accessing internal helpers.
+The independent [`smoke`](smoke) composite build demonstrates source consumption without accessing internal helpers. For `planetParades`, pin a commit that includes the function. The `v0.15.0` tag predates it.
 
 ```kotlin
 import io.openwaters.almanac.*

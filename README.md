@@ -24,10 +24,7 @@ Algorithms translated from [Astronomy Engine](https://github.com/cosinekitty/ast
 
 Almanac benchmarks TypeScript, Swift, and Kotlin/JVM against the same 39 workloads. They cover positions and sky tracks for the Sun, Moon, planets, and stars, as well as rise and set, transits, lunar phases, seasonal events, and eclipse searches.
 
-Event searches find altitude extrema with Brent's method and altitude crossings
-with a cosine-seeded secant solver, each root proven inside a half-second
-bracket, and the TypeScript Sun series evaluates its terms as straight-line
-arithmetic. Median query time relative to v0.4.1:
+Event searches use Brent's method to find altitude extrema and a cosine estimate to start the secant search for each crossing. The solver resolves each crossing to an exact zero or two adjacent milliseconds, using bisection when needed. The TypeScript Sun series evaluates its terms as straight-line arithmetic. The table shows historical median query times relative to v0.4.1.
 
 | Workload | TypeScript: less time | Swift: less time |
 | --- | ---: | ---: |
@@ -167,7 +164,7 @@ const crossings = sunEvents(today, tomorrow, viewer, eyeHeightM);
 Requires a Swift 6 or newer toolchain.
 
 ```swift
-.package(url: "https://github.com/openwatersio/almanac.git", exact: "0.13.0")
+.package(url: "https://github.com/openwatersio/almanac.git", exact: "0.15.0")
 ```
 
 ```swift
@@ -289,7 +286,7 @@ Earth is included for the solar-system view. Earth-based position, altitude/azim
 
 ### Planet parades
 
-This example requires a revision that includes `planetParades`. The Swift 0.13.0 pin above predates this API.
+Use a source revision that includes `planetParades`. Version 0.15.0 predates this API in all three languages.
 
 `planetParades` finds continuous windows when at least the requested number of planets are above an observer's horizon and the Sun is below a chosen altitude. The default is −6° (civil twilight). The search includes Uranus and Neptune and imposes no limit on how far apart the planets are.
 

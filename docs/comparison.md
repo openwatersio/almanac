@@ -19,7 +19,7 @@ Each library below was checked at the version named in its column, on 2026-10-10
 | Moonrise and moonset | ✓ | ✓ | ✓ | Build from `rise.times` | — | ✓ | — |
 | Moon phase and illumination | ✓ | ✓ | ✓ | ✓ | — | ✓ | — |
 | Moon orientation | Bright limb and parallactic angle | Bright limb and parallactic angle | — | Bright limb and parallactic angle | — | Bright limb and parallactic angle | — |
-| Planets | Mercury to Neptune, [planet parade windows](CONTRACT.md#planet-parades) | — | Mercury to Pluto, Jupiter's moons | Mercury to Pluto, with data files | — | Mercury to Pluto, Jupiter's and Saturn's moons | — |
+| Planets | Mercury to Neptune | — | Mercury to Pluto, Jupiter's moons | Mercury to Pluto, with data files | — | Mercury to Pluto, Jupiter's and Saturn's moons | — |
 | Stars | From catalog coordinates you supply | — | Up to eight user-defined stars | From coordinates you supply | — | From coordinates you supply | — |
 | Lunar eclipses | Search, contacts, local visibility | — | Search, peak, phase durations | Per lunation: kind, peak, magnitude, durations | — | Per lunation: kind, peak, magnitude, durations | — |
 | Solar eclipses, local | ✓ contacts, Sun altitude, obscuration | — | ✓ contacts, Sun altitude, obscuration | — | — | — | — |

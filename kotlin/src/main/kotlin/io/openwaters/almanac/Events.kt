@@ -51,7 +51,6 @@ private val TIME_TOL_DAYS = SECOND_DAYS
 private val TANGENT_EPS_DEG = 1e-6
 private val EXTREMUM_HALF_WIDTH_DAYS = 2.0 / 24
 private val GOLDEN_SECTION_CAP = 100
-private val BISECTION_CAP = 60
 private val SECANT_CAP = 8
 private val HOUR_ANGLE_ITER_CAP = 20
 private val INV_PHI = 0.6180339887498949
@@ -92,6 +91,9 @@ internal fun aboveWithoutCrossing(sample: Sampler, level: Double?, middleUt: Dou
 
 private fun crossingSign(s: Sample, level: Double?): Int {
     val f = offsetDeg(s, level)
+    // Only one side is available at a support limit. Treating the endpoint as
+    // a graze could hide a shallow crossing just inside the supported range.
+    if (s.ut == MIN_UT || s.ut == MAX_UT) return sign(f).toInt()
     return if (abs(f) <= TANGENT_EPS_DEG) 0 else sign(f).toInt()
 }
 internal fun angleOffset(diff: Double): Double {
@@ -111,14 +113,30 @@ internal fun nextHourAngle(sample: Sampler, afterUt: Double, targetHaDeg: Double
     }
     error("almanac internal: hour-angle iteration did not converge")
 }
-private fun refineExtremum(sample: Sampler, centreUt: Double, wantMax: Boolean, halfWidthDays: Double, afterUt: Double, flatCycle: Boolean): Sample {
-    val a = max(clampUt(centreUt - halfWidthDays), afterUt)
-    val b = clampUt(centreUt + halfWidthDays)
-    if (!flatCycle) {
-        val best = brentExtremum(sample, a, b, wantMax)
-        if (best != null) return best
+private fun refineExtremum(sample: Sampler, a: Double, b: Double, wantMax: Boolean): Sample =
+    brentExtremum(sample, a, b, wantMax) ?: goldenExtremum(sample, a, b, wantMax)
+
+// Declination drift can put both a maximum and a minimum between successive
+// transits. Find each reversal of the altitude slope before solving crossings.
+private fun polarExtrema(sample: Sampler, a: Double, b: Double, visit: (Sample) -> Unit) {
+    fun slope(ut: Double) = sample(clampUt(ut + 30 * SECOND_DAYS)).altDeg -
+        sample(clampUt(ut - 30 * SECOND_DAYS)).altDeg
+    val fa = slope(a)
+    val fb = slope(b)
+    var m = (a + b) / 2
+    var fm = slope(m)
+    // Two close turns can lie on the same side of the midpoint. If the
+    // quadratic through the three slopes bends toward zero inside the
+    // interval, check its prediction against the actual slope extremum.
+    if (fa * fm > 0 && fb * fm > 0 && 2 * (fa - 2 * fm + fb) * sign(fm) > abs(fa - fb)) {
+        val pivot = brentExtremum({ ut -> Sample(ut, slope(ut), 0.0, 0.0) }, a, b, fm < 0)
+        if (pivot != null && pivot.altDeg * fm < 0) {
+            m = pivot.ut
+            fm = pivot.altDeg
+        }
     }
-    return goldenExtremum(sample, a, b, wantMax)
+    if ((fa > 0) != (fm > 0)) visit(refineExtremum(sample, a, m, fa > 0))
+    if ((fm > 0) != (fb > 0)) visit(refineExtremum(sample, m, b, fm > 0))
 }
 internal fun brentExtremum(sample: Sampler, a0: Double, b0: Double, wantMax: Boolean): Sample? {
     val cost: (Sample) -> Double = { if (wantMax) -it.altDeg else it.altDeg }
@@ -201,29 +219,35 @@ internal fun goldenExtremum(sample: Sampler, a0: Double, b0: Double, wantMax: Bo
     assertReached(converged, "golden-section extremum refinement")
     return if (score(s1) > score(s2)) s1 else s2
 }
-internal fun solveCrossing(sample: Sampler, level: Double?, s0: Sample, s1: Sample): Double {
-    var a = s0.ut
-    var b = s1.ut
-    val belowAtA = offsetDeg(s0, level) < 0
-    val f: (Double) -> Double = { ut -> (if (belowAtA) 1 else -1) * offsetDeg(if (ut == s0.ut) s0 else if (ut == s1.ut) s1 else sample(ut), level) }
-    val targetDeg = level ?: ((s0.riseSetAltDeg + s1.riseSetAltDeg) / 2)
-    val secant = secantCrossing(f, a, b, s0, s1, targetDeg)
-    if (secant != null) return secant
-    val root = search(f, a, b, 0.25, BISECTION_CAP, "altitude crossing")
-    if (root != null) {
-        val left = max(a, root - TIME_TOL_DAYS / 4)
-        val right = min(b, root + TIME_TOL_DAYS / 4)
-        if (f(left) < 0 && f(right) >= 0) return (left + right) / 2
+
+// The sign normalizes both directions to an ascending crossing. Every query
+// resolves the crossing on the same integer millisecond grid.
+internal fun crossingTime(sample: Sampler, level: Double?, left: Sample, right: Sample, sign: Int): Instant {
+    assertReached(left.ut < right.ut, "altitude crossing bracket")
+    fun offset(ms: Long) = sign * offsetDeg(sample(utDays(Instant.ofEpochMilli(ms))), level)
+    val targetDeg = level ?: ((left.riseSetAltDeg + right.riseSetAltDeg) / 2)
+    var lo = dateFromUt(left.ut).toEpochMilli() - 1
+    var hi = dateFromUt(right.ut).toEpochMilli() + 1
+    val ms = secantCrossing(::offset, lo, hi, left, right, targetDeg)
+    if (ms != null) return Instant.ofEpochMilli(ms)
+
+    // A flat or asymmetric segment can defeat the cosine estimate. Bisect
+    // the original bracket until its endpoints are adjacent milliseconds.
+    while (hi - lo > 1) {
+        val mid = Math.floorDiv(lo + hi, 2L)
+        val f = offset(mid)
+        assertReached(f.isFinite(), "altitude crossing")
+        if (f == 0.0) return Instant.ofEpochMilli(mid)
+        if (f < 0) lo = mid else hi = mid
     }
-    repeat(BISECTION_CAP) {
-        if (b - a < TIME_TOL_DAYS) return (a + b) / 2
-        val mid = (a + b) / 2
-        if ((offsetDeg(sample(mid), level) < 0) == belowAtA) a = mid
-        else b = mid
-    }
-    error("almanac internal: crossing bisection did not converge")
+    return Instant.ofEpochMilli(if (lo >= 0) lo else hi) // TimeClip truncates toward zero.
 }
-internal fun secantCrossing(f: (Double) -> Double, a: Double, b: Double, s0: Sample, s1: Sample, targetDeg: Double): Double? {
+
+// Start with a half cosine through the extrema. Accept a secant estimate
+// only at an exact zero or between adjacent milliseconds of opposite sign.
+internal fun secantCrossing(
+    f: (Long) -> Double, lo: Long, hi: Long, s0: Sample, s1: Sample, targetDeg: Double
+): Long? {
     val g0 = sin(s0.altDeg * DEG2RAD)
     val g1 = sin(s1.altDeg * DEG2RAD)
     val c = (g0 + g1) / 2
@@ -231,39 +255,39 @@ internal fun secantCrossing(f: (Double) -> Double, a: Double, b: Double, s0: Sam
     val ratio = (sin(targetDeg * DEG2RAD) - c) / amp
     if (!(abs(ratio) < 1)) return null
     val theta = acos(ratio)
-    var t = a + theta * (b - a) / PI
-    var slope = abs(amp) * sin(theta) * PI / (b - a) / cos(targetDeg * DEG2RAD) * RAD2DEG
-    var ft = f(t)
+    val span = s1.ut - s0.ut
+    var ms = dateFromUt(s0.ut + theta * span / PI).toEpochMilli()
+    var slope = abs(amp) * sin(theta) * PI / span / cos(targetDeg * DEG2RAD) * RAD2DEG
+    var ft = f(ms)
     repeat(SECANT_CAP) {
-        val step = -ft / slope
-        if (!step.isFinite()) return null
-        if (abs(step) < TIME_TOL_DAYS / 4) {
-            if (ft < 0) {
-                val right = min(b, t + TIME_TOL_DAYS / 2)
-                return if (f(right) >= 0) min(t + step, right) else null
-            }
-            val left = max(a, t - TIME_TOL_DAYS / 2)
-            return if (f(left) < 0) max(left, t + step) else null
-        }
-        val next = t + step
-        if (next <= a || next >= b) return null
-        val fNext = f(next)
-        slope = (fNext - ft) / (next - t)
-        t = next
-        ft = fNext
+        if (ft == 0.0) return ms
+        val estimate = -ft * 86400000 / slope
+        if (!estimate.isFinite()) return null
+        var step = Math.round(estimate)
+        // A sub-ms step still needs a probe on the other side.
+        if (step == 0L) step = if (ft < 0) 1L else -1L
+        // Check the step before adding it so a large estimate cannot overflow.
+        if (step <= lo - ms || step >= hi - ms) return null
+        val next = ms + step
+        val fn = f(next)
+        if (!fn.isFinite()) return null
+        if (fn == 0.0) return next
+        if (abs(step) == 1L && ft * fn < 0) return if (abs(ms) < abs(next)) ms else next
+        slope = (fn - ft) * 86400000 / step
+        ms = next
+        ft = fn
     }
     return null
 }
+
 private data class LevelSpec<K>(val level: Double?, val rising: K, val falling: K)
 private data class TimedEvent<K>(val time: Instant, val kind: K)
-private data class FoundEvent<K>(val ut: Double, val kind: K)
 // Refined extrema make each segment monotonic, including both halves of a polar grazing pair.
 private fun <K> searchAltitudeEvents(sample: Sampler, levels: List<LevelSpec<K>>, transitKind: K?, lowerTransitKind: K?, startUt: Double, endUt: Double, haRateDegPerDay: Double, cycleDays: Double, flatCycle: Boolean, minUt: Double = MIN_UT): List<TimedEvent<K>> {
-    val halfWidth = if (flatCycle) cycleDays / 2 else EXTREMUM_HALF_WIDTH_DAYS
-    val found = mutableListOf<FoundEvent<K>>()
-    fun emit(ut: Double, kind: K) {
-        val q = quantizedUt(ut)
-        if (q >= startUt && q < endUt) found.add(FoundEvent(ut, kind))
+    val found = mutableListOf<TimedEvent<K>>()
+    fun emit(time: Instant, kind: K) {
+        val q = utDays(time)
+        if (q >= startUt && q < endUt) found.add(TimedEvent(time, kind))
     }
     var s0 = sample(max(minUt, startUt - cycleDays))
     val firstMax = nextHourAngle(sample, s0.ut, 0.0, haRateDegPerDay)
@@ -274,13 +298,7 @@ private fun <K> searchAltitudeEvents(sample: Sampler, levels: List<LevelSpec<K>>
     // Keep each level's last definite side until a new sample resolves a touch or a crossing.
     val previous = Array(levels.size) { s0 }
     var pending = false
-    val stepCap = ceil(2 * (endUt - s0.ut) / cycleDays).toLong() + 8
-    var steps = 0L
-    while ((s0.ut < endUt || pending) && s0.ut < MAX_UT) {
-        assertReached(steps++ < stepCap, "extremum chain")
-        val atRangeEnd = nextEst >= MAX_UT
-        val s1 = if (atRangeEnd) sample(MAX_UT) else if (levels.isEmpty()) sample(nextEst) else refineExtremum(sample, nextEst, nextIsMax, halfWidth, s0.ut, flatCycle)
-        assertReached(s1.ut > s0.ut, "extremum chain ordering")
+    fun visit(s1: Sample) {
         pending = false
         val canEmit = quantizedUt(s1.ut) >= startUt
         for ((i, spec) in levels.withIndex()) {
@@ -289,17 +307,30 @@ private fun <K> searchAltitudeEvents(sample: Sampler, levels: List<LevelSpec<K>>
             val left = previous[i]
             previous[i] = s1
             if (canEmit && crossingSign(left, spec.level) * sign < 0)
-                emit(solveCrossing(sample, spec.level, left, s1), if (sign > 0) spec.rising else spec.falling)
+                emit(crossingTime(sample, spec.level, left, s1, sign),
+                    if (sign > 0) spec.rising else spec.falling)
         }
+    }
+    val stepCap = ceil(2 * (endUt - s0.ut) / cycleDays).toLong() + 8
+    var steps = 0L
+    while ((s0.ut < endUt || pending) && s0.ut < MAX_UT) {
+        assertReached(steps++ < stepCap, "extremum chain")
+        val atRangeEnd = nextEst >= MAX_UT
+        val s1 = if (atRangeEnd || flatCycle || levels.isEmpty()) sample(min(nextEst, MAX_UT))
+            else refineExtremum(sample, max(s0.ut, clampUt(nextEst - EXTREMUM_HALF_WIDTH_DAYS)),
+                clampUt(nextEst + EXTREMUM_HALF_WIDTH_DAYS), nextIsMax)
+        assertReached(s1.ut > s0.ut, "extremum chain ordering")
+        if (flatCycle && levels.isNotEmpty()) polarExtrema(sample, s0.ut, s1.ut, ::visit)
+        visit(s1)
         val transit = if (nextIsMax) transitKind else lowerTransitKind
-        if (transit != null && !atRangeEnd) emit(nextEst, transit)
+        if (transit != null && !atRangeEnd) emit(dateFromUt(nextEst), transit)
         s0 = s1
         if (atRangeEnd) break
         nextIsMax = !nextIsMax
         nextEst = nextHourAngle(sample, nextEst, if (nextIsMax) 0.0 else 180.0, haRateDegPerDay)
     }
-    found.sortBy { it.ut }
-    return found.map { TimedEvent(dateFromUt(it.ut), it.kind) }
+    found.sortBy { it.time }
+    return found
 }
 private val SUN_LEVELS = listOf(
     LevelSpec(null, SunEventKind.RISE, SunEventKind.SET),
@@ -341,7 +372,7 @@ public fun planetEvents(planet: Planet, startUtc: Instant, endUtc: Instant, obse
     return searchAltitudeEvents(planetSampler(planet,observer,dip),listOf(LevelSpec(null,PlanetEventKind.RISE,PlanetEventKind.SET)),null,null,utDays(startUtc),utDays(endUtc),360/cycleDays,cycleDays,flatCycle(observer)).map { PlanetEvent(it.time,it.kind) }
 }
 public fun sunAltitudeEvents(startUtc: Instant, endUtc: Instant, observer: Observer, altitudeDeg: Double): List<AltitudeEvent> {
-    require(altitudeDeg >= -90 && altitudeDeg <= 90) { "altitudeDeg out of range: $altitudeDeg" }
+    require(altitudeDeg.isFinite() && altitudeDeg in -90.0..90.0) { "altitudeDeg out of range: $altitudeDeg" }
     assertSupported(startUtc)
     assertSupportedWindowEnd(endUtc)
     if (normalized(startUtc) >= normalized(endUtc)) return emptyList()

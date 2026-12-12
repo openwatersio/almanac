@@ -2,6 +2,8 @@
 
 ## Planet parades
 
+Use a source revision that includes `planetParades`. Version 0.15.0 predates this API in all three languages.
+
 To find six planets above the horizon on the evening of February 28, 2026 in Victoria, use the local evening's start and end as instants. The local evening falls on March 1 in UTC. For a whole local day, pass consecutive local midnights even if they are 23 or 25 hours apart.
 
 ```ts
