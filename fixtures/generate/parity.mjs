@@ -28,7 +28,7 @@ import {
     solarEclipses, solarObscuration, nextSolarEclipse, previousSolarEclipse,
     nextGlobalSolarEclipse, previousGlobalSolarEclipse, globalSolarEclipses,
     solarEclipseAxisPoint, solarEclipseCentralLine,
-    horizonDip, planetHeliocentricPosition, planetPosition, planetAltAz, planetIllumination, planetEvents,
+    horizonDip, planetHeliocentricPosition, planetPosition, planetAltAz, planetIllumination, planetEvents, planetParades,
     sunAltitudeEvents, sunTransits, moonTransits, moonOrientation,
     seasons, moonApsides, earthApsides, equationOfTime,
 } from "../../typescript/dist/index.js";
@@ -331,11 +331,12 @@ function buildMeta(tsCommit, swiftCommit, files) {
             planetHeliocentric: files.planets.heliocentric.length,
             planetSky: files.planets.sky.length,
             planetEventWindows: files.planets.events.length,
+            planetParadeSearches: files.planets.parades.length,
             sunAltitudeEvents: files.suncalc.altitudeEvents.length,
             transits: files.suncalc.transits.length,
             moonOrientationSamples: files.suncalc.orientation.length,
         },
-        planetCoverage: "Annual 1950–2100 samples, both supported edges, conjunction/crescent dates, elevated and ground-level events, polar grazing pairs",
+        planetCoverage: "Annual 1950–2100 samples, both supported edges, conjunction/crescent dates, elevated and ground-level events, polar grazing pairs, parades across twilight, DST and polar windows",
     });
 }
 
@@ -420,7 +421,32 @@ function buildPlanets() {
         events.push({ planet: row.planet, observer, heightAboveGroundM, startMs, endMs,
             events: found.map(e => ({ tMs: qEventMs(e.time), kind: e.kind })) });
     }
-    return { heliocentric, sky, events };
+    return { heliocentric, sky, events, parades: buildParades() };
+}
+
+function buildParades() {
+    const site = { ...VICTORIA, elevationM: 100 };
+    const pole = { latitudeDeg: 90, longitudeDeg: 0, elevationM: 0 };
+    function search(startMs, endMs, minimumPlanets, sunAltitudeDeg = -6, heightAboveGroundM = 0, observer = site) {
+        const found = planetParades(new Date(startMs), new Date(endMs), observer, minimumPlanets, sunAltitudeDeg, heightAboveGroundM);
+        const windows = found.map(w => ({
+            startMs: qEventMs(w.startUtc), endMs: qEventMs(w.endUtc), representativeMs: qEventMs(w.representativeTime),
+            planets: w.planets.map(p => ({
+                planet: p.planet, altDeg: qAngle(p.altDeg), elongationDeg: qAngle(p.elongationDeg), magnitude: qFrac(p.magnitude),
+            })),
+        }));
+        return { observer, startMs, endMs, minimumPlanets, sunAltitudeDeg, heightAboveGroundM, windows };
+    }
+    return [
+        search(MIN_MS, MIN_MS + DAY_MS, 1),
+        search(Date.UTC(2025, 1, 28), Date.UTC(2025, 2, 1), 7),
+        search(Date.UTC(2025, 2, 9, 8), Date.UTC(2025, 2, 10, 7), 3),
+        search(Date.UTC(2025, 10, 2, 7), Date.UTC(2025, 10, 3, 8), 4),
+        search(Date.UTC(2026, 2, 20), Date.UTC(2026, 2, 22), 3, -6, 100),
+        search(Date.UTC(2026, 5, 20), Date.UTC(2026, 5, 22), 1, 0, 0, pole),
+        search(Date.UTC(2026, 11, 1), Date.UTC(2026, 11, 25), 2, -12, 0, pole),
+        search(MAX_MS - DAY_MS, MAX_MS, 2, -18),
+    ];
 }
 
 function buildHeightCases() {
@@ -469,59 +495,76 @@ function buildHeightCases() {
 // exactly; row counts, shapes, kinds, and booleans are likewise exact.
 const REPRO_SCALE_TOL = 5;
 const REPRO_TIME_MS = 100;
-const EXACT = "exact", SCALED = "scaled", TIME = "time";
+const SCALED = "scaled", TIME = "time", INTEGER = "integer";
+const NUMBER = "number", STRING = "string", BOOLEAN = "boolean";
+const nullable = schema => ({ nullable: schema });
+const CONTACTS = { p1: BOOLEAN, u1: nullable(BOOLEAN), u2: nullable(BOOLEAN), u3: nullable(BOOLEAN), u4: nullable(BOOLEAN), p4: BOOLEAN };
 
-const OBSERVER_SCHEMA = { latitudeDeg: EXACT, longitudeDeg: EXACT };
+const OBSERVER_SCHEMA = { latitudeDeg: NUMBER, longitudeDeg: NUMBER };
 const GLOBAL_SOLAR_ECLIPSE_SCHEMA = {
-    kind: EXACT, peakMs: TIME, axisDistanceKm: SCALED, latitudeDeg: SCALED, longitudeDeg: SCALED, obscuration: SCALED,
+    kind: STRING, peakMs: TIME, axisDistanceKm: SCALED,
+    latitudeDeg: nullable(SCALED), longitudeDeg: nullable(SCALED), obscuration: nullable(SCALED),
     greatestLatitudeDeg: SCALED, greatestLongitudeDeg: SCALED, greatestObscuration: SCALED,
 };
-const AXIS_POINT_SCHEMA = { latitudeDeg: SCALED, longitudeDeg: SCALED, kind: EXACT, obscuration: SCALED };
+const AXIS_POINT_SCHEMA = { latitudeDeg: SCALED, longitudeDeg: SCALED, kind: STRING, obscuration: SCALED };
 const ROW_SCHEMAS = {
     positions: {
-        tMs: EXACT,
+        tMs: INTEGER,
         sun: { raDeg: SCALED, decDeg: SCALED, distanceAu: SCALED },
         moon: { raDeg: SCALED, decDeg: SCALED, distanceKm: SCALED },
         star: { raDeg: SCALED, decDeg: SCALED },
         siderealDeg: SCALED,
     },
     altaz: {
-        tMs: EXACT,
-        sunIsUp: EXACT,
+        tMs: INTEGER,
+        sunIsUp: BOOLEAN,
         sun: { azDeg: SCALED, altDeg: SCALED },
         moon: { azDeg: SCALED, altDeg: SCALED },
         star: { azDeg: SCALED, altDeg: SCALED },
     },
-    illumination: { tMs: EXACT, fraction: SCALED, phaseAngleDeg: SCALED, phase: SCALED, waxing: EXACT },
-    sunEvent: { observerIdx: EXACT, tMs: TIME, kind: EXACT },
-    moonEvent: { observerIdx: EXACT, tMs: TIME, kind: EXACT },
-    moonPhase: { tMs: TIME, phase: EXACT },
+    illumination: { tMs: INTEGER, fraction: SCALED, phaseAngleDeg: SCALED, phase: SCALED, waxing: BOOLEAN },
+    sunEvent: { observerIdx: INTEGER, tMs: TIME, kind: STRING },
+    moonEvent: { observerIdx: INTEGER, tMs: TIME, kind: STRING },
+    moonPhase: { tMs: TIME, phase: STRING },
     eclipse: {
-        kind: EXACT, peakMs: TIME, magUmbral: SCALED, magPenumbral: SCALED,
-        p1Ms: TIME, u1Ms: TIME, u2Ms: TIME, u3Ms: TIME, u4Ms: TIME, p4Ms: TIME,
+        kind: STRING, peakMs: TIME, magUmbral: SCALED, magPenumbral: SCALED,
+        p1Ms: TIME, u1Ms: nullable(TIME), u2Ms: nullable(TIME), u3Ms: nullable(TIME), u4Ms: nullable(TIME), p4Ms: TIME,
         visibility: [{
-            visibleAtPeak: EXACT, moonGeometricAltAtPeakDeg: SCALED,
-            contactsVisible: { p1: EXACT, u1: EXACT, u2: EXACT, u3: EXACT, u4: EXACT, p4: EXACT },
+            visibleAtPeak: BOOLEAN, moonGeometricAltAtPeakDeg: SCALED,
+            contactsVisible: CONTACTS,
         }],
     },
     solarEclipse: {
-        observerIdx: EXACT, kind: EXACT, obscuration: SCALED,
-        c1Ms: TIME, c2Ms: TIME, peakMs: TIME, c3Ms: TIME, c4Ms: TIME,
-        sunAltDeg: { c1: SCALED, c2: SCALED, peak: SCALED, c3: SCALED, c4: SCALED },
+        observerIdx: INTEGER, kind: STRING, obscuration: SCALED,
+        c1Ms: TIME, c2Ms: nullable(TIME), peakMs: TIME, c3Ms: nullable(TIME), c4Ms: TIME,
+        sunAltDeg: { c1: SCALED, c2: nullable(SCALED), peak: SCALED, c3: nullable(SCALED), c4: SCALED },
     },
-    obscuration: { observerIdx: EXACT, tMs: EXACT, value: SCALED },
-    globalSolarAnchor: { tMs: EXACT, next: GLOBAL_SOLAR_ECLIPSE_SCHEMA, previous: GLOBAL_SOLAR_ECLIPSE_SCHEMA },
-    globalSolarWindow: { startMs: EXACT, endMs: EXACT, eclipses: [GLOBAL_SOLAR_ECLIPSE_SCHEMA] },
-    axisTrack: { tMs: EXACT, point: AXIS_POINT_SCHEMA },
+    obscuration: { observerIdx: INTEGER, tMs: INTEGER, value: SCALED },
+    globalSolarAnchor: { tMs: INTEGER, next: GLOBAL_SOLAR_ECLIPSE_SCHEMA, previous: GLOBAL_SOLAR_ECLIPSE_SCHEMA },
+    globalSolarWindow: { startMs: INTEGER, endMs: INTEGER, eclipses: [GLOBAL_SOLAR_ECLIPSE_SCHEMA] },
+    axisTrack: { tMs: INTEGER, point: nullable(AXIS_POINT_SCHEMA) },
     centralLinePoint: { tMs: TIME, ...AXIS_POINT_SCHEMA },
-    season: { tMs: TIME, kind: EXACT },
-    apsis: { tMs: TIME, kind: EXACT, distanceKm: SCALED },
-    equationOfTime: { tMs: EXACT, minutes: SCALED },
+    season: { tMs: TIME, kind: STRING },
+    apsis: { tMs: TIME, kind: STRING, distanceKm: SCALED },
+    equationOfTime: { tMs: INTEGER, minutes: SCALED },
 };
+
+function validLeaf(schema, value) {
+    if (schema === NUMBER) return Number.isFinite(value);
+    if (schema === STRING || schema === BOOLEAN) return typeof value === schema;
+    return Number.isSafeInteger(value);
+}
 
 /** Recursively compares `a` vs `b` against `schema` (object/array of schema,
  *  or a leaf kind), reporting into `ctx` -- never throws, records instead. */
 function compareNode(path, schema, a, b, ctx) {
+    if (schema.nullable) {
+        if (a === null || b === null) {
+            if (a !== b) ctx.fail(path, "null on only one side");
+            return;
+        }
+        schema = schema.nullable;
+    }
     if (Array.isArray(schema)) {
         if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
             ctx.fail(path, `row count ${a?.length} vs ${b?.length}`);
@@ -530,21 +573,30 @@ function compareNode(path, schema, a, b, ctx) {
         for (let i = 0; i < a.length; i++) compareNode(`${path}[${i}]`, schema[0], a[i], b[i], ctx);
         return;
     }
-    if (schema && typeof schema === "object") {
-        // A nullable object, such as an axis point that misses the Earth.
-        if (a === null || b === null) {
-            if (a !== b) ctx.fail(path, `null-ness: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
-            return;
+    if (typeof schema === "object") {
+        for (const value of [a, b]) {
+            if (!value || typeof value !== "object" || Array.isArray(value)) {
+                ctx.fail(path, "expected an object");
+                return;
+            }
+            for (const key of Object.keys(value)) {
+                if (!Object.hasOwn(schema, key)) ctx.fail(`${path}.${key}`, "unexpected key");
+            }
         }
-        for (const key of Object.keys(schema)) compareNode(`${path}.${key}`, schema[key], a?.[key], b?.[key], ctx);
+        for (const key of Object.keys(schema)) {
+            const field = `${path}.${key}`;
+            if (!Object.hasOwn(a, key) || !Object.hasOwn(b, key)) ctx.fail(field, "missing key");
+            else compareNode(field, schema[key], a[key], b[key], ctx);
+        }
         return;
     }
-    // Leaf: schema is EXACT | SCALED | TIME.
-    if (a === null || b === null) {
-        if (a !== b) ctx.fail(path, `null-ness: ${a} vs ${b}`);
+    // Subtracting an absent or nonfinite value can produce NaN, which
+    // passes every upper-bound check and serializes as null.
+    if (!validLeaf(schema, a) || !validLeaf(schema, b)) {
+        ctx.fail(path, `invalid ${schema} value`);
         return;
     }
-    if (schema === EXACT) {
+    if (schema !== SCALED && schema !== TIME) {
         if (a !== b) ctx.fail(path, `${a} vs ${b}`);
         return;
     }
@@ -571,75 +623,102 @@ function newCheckCtx() {
 /** Near-exact structural compare of one corpus file's fresh vs. committed
  *  (already-decoded) content. Returns a ctx with `.failures` (empty = pass)
  *  and `.drift` (per-field max drift, for diagnostics on failure). */
-function checkFile(rel, fresh, committed) {
+export function checkFile(rel, fresh, committed) {
     const ctx = newCheckCtx();
     switch (rel) {
         case "planets.json": {
             compareNode("planets", {
-                heliocentric: [{ planet: EXACT, tMs: EXACT, xAu: SCALED, yAu: SCALED, zAu: SCALED }],
-                sky: [{ planet: EXACT, tMs: EXACT,
+                heliocentric: [{ planet: STRING, tMs: INTEGER, xAu: SCALED, yAu: SCALED, zAu: SCALED }],
+                sky: [{ planet: STRING, tMs: INTEGER,
                     position: { raDeg: SCALED, decDeg: SCALED, distanceAu: SCALED },
                     altaz: { azDeg: SCALED, altDeg: SCALED },
                     illumination: { fraction: SCALED, phaseAngleDeg: SCALED, magnitude: SCALED, elongationDeg: SCALED },
                 }],
-                events: [{ planet: EXACT, observer: { ...OBSERVER_SCHEMA, elevationM: EXACT }, heightAboveGroundM: EXACT, startMs: EXACT, endMs: EXACT, events: [{ tMs: TIME, kind: EXACT }] }],
+                events: [{ planet: STRING, observer: { ...OBSERVER_SCHEMA, elevationM: NUMBER }, heightAboveGroundM: NUMBER, startMs: INTEGER, endMs: INTEGER, events: [{ tMs: TIME, kind: STRING }] }],
+                parades: [{ observer: { ...OBSERVER_SCHEMA, elevationM: NUMBER }, startMs: INTEGER, endMs: INTEGER,
+                    minimumPlanets: INTEGER, sunAltitudeDeg: NUMBER, heightAboveGroundM: NUMBER,
+                    windows: [{ startMs: TIME, endMs: TIME, representativeMs: TIME,
+                        planets: [{ planet: STRING, altDeg: SCALED, elongationDeg: SCALED, magnitude: SCALED }],
+                    }],
+                }],
             }, fresh, committed, ctx);
             break;
         }
         case "height.json": {
-            const site = { ...OBSERVER_SCHEMA, elevationM: EXACT };
-            const common = { observer: site, heightAboveGroundM: EXACT, startMs: EXACT, endMs: EXACT };
+            const site = { ...OBSERVER_SCHEMA, elevationM: NUMBER };
+            const common = { observer: site, heightAboveGroundM: NUMBER, startMs: INTEGER, endMs: INTEGER };
             compareNode("height", {
-                events: { ...common, sun: [{ tMs: TIME, kind: EXACT }], moon: [{ tMs: TIME, kind: EXACT }] },
+                events: { ...common, sun: [{ tMs: TIME, kind: STRING }], moon: [{ tMs: TIME, kind: STRING }] },
                 solar: { ...common, peaksMs: [TIME], altitudes: [{ c1: SCALED, peak: SCALED, c4: SCALED }], nextPeakMs: TIME, previousPeakMs: TIME },
-                lunar: { observer: site, heightAboveGroundM: EXACT, afterMs: EXACT, visibleAtPeak: EXACT, moonGeometricAltAtPeakDeg: SCALED, contactsVisible: { p1: EXACT, u1: EXACT, u2: EXACT, u3: EXACT, u4: EXACT, p4: EXACT } },
+                lunar: { observer: site, heightAboveGroundM: NUMBER, afterMs: INTEGER, visibleAtPeak: BOOLEAN, moonGeometricAltAtPeakDeg: SCALED, contactsVisible: CONTACTS },
             }, fresh, committed, ctx);
             break;
         }
         case "suncalc.json":
             compareNode("suncalc", {
                 observers: [OBSERVER_SCHEMA],
-                altitudeEvents: [{ observerIdx: EXACT, altitudeDeg: EXACT, tMs: TIME, kind: EXACT }],
-                transits: [{ observerIdx: EXACT, body: EXACT, tMs: TIME, kind: EXACT }],
-                orientation: [{ tMs: EXACT, brightLimbAngleDeg: SCALED, parallacticAngleDeg: SCALED }],
+                altitudeEvents: [{ observerIdx: INTEGER, altitudeDeg: NUMBER, tMs: TIME, kind: STRING }],
+                transits: [{ observerIdx: INTEGER, body: STRING, tMs: TIME, kind: STRING }],
+                orientation: [{ tMs: INTEGER, brightLimbAngleDeg: SCALED, parallacticAngleDeg: SCALED }],
             }, fresh, committed, ctx);
             break;
-        case "horizon.json": compareNode("horizon", [{ observer: { ...OBSERVER_SCHEMA, elevationM: EXACT }, heightAboveGroundM: EXACT, dipDeg: SCALED }], fresh, committed, ctx); break;
+        case "horizon.json": compareNode("horizon", [{ observer: { ...OBSERVER_SCHEMA, elevationM: NUMBER }, heightAboveGroundM: NUMBER, dipDeg: SCALED }], fresh, committed, ctx); break;
         case "positions.json": compareNode("positions", [ROW_SCHEMAS.positions], fresh, committed, ctx); break;
         case "altaz.json": compareNode("altaz", [ROW_SCHEMAS.altaz], fresh, committed, ctx); break;
         case "illumination.json": compareNode("illumination", [ROW_SCHEMAS.illumination], fresh, committed, ctx); break;
         case "events.json":
-            compareNode("events.observers", [OBSERVER_SCHEMA], fresh.observers, committed.observers, ctx);
-            compareNode("events.sunEvents", [ROW_SCHEMAS.sunEvent], fresh.sunEvents, committed.sunEvents, ctx);
-            compareNode("events.moonEvents", [ROW_SCHEMAS.moonEvent], fresh.moonEvents, committed.moonEvents, ctx);
-            compareNode("events.moonPhases", [ROW_SCHEMAS.moonPhase], fresh.moonPhases, committed.moonPhases, ctx);
+            compareNode("events", {
+                observers: [OBSERVER_SCHEMA],
+                sunEvents: [ROW_SCHEMAS.sunEvent],
+                moonEvents: [ROW_SCHEMAS.moonEvent],
+                moonPhases: [ROW_SCHEMAS.moonPhase],
+            }, fresh, committed, ctx);
             break;
         case "eclipses.json":
-            compareNode("eclipses.observers", [OBSERVER_SCHEMA], fresh.observers, committed.observers, ctx);
-            compareNode("eclipses.eclipses", [ROW_SCHEMAS.eclipse], fresh.eclipses, committed.eclipses, ctx);
+            compareNode("eclipses", {
+                observers: [OBSERVER_SCHEMA],
+                eclipses: [ROW_SCHEMAS.eclipse],
+            }, fresh, committed, ctx);
             break;
         case "solar.json":
-            compareNode("solar.observers", [OBSERVER_SCHEMA], fresh.observers, committed.observers, ctx);
-            compareNode("solar.eclipses", [ROW_SCHEMAS.solarEclipse], fresh.eclipses, committed.eclipses, ctx);
-            compareNode("solar.obscuration", [ROW_SCHEMAS.obscuration], fresh.obscuration, committed.obscuration, ctx);
+            compareNode("solar", {
+                observers: [OBSERVER_SCHEMA],
+                eclipses: [ROW_SCHEMAS.solarEclipse],
+                obscuration: [ROW_SCHEMAS.obscuration],
+            }, fresh, committed, ctx);
             break;
         case "globalSolar.json":
-            compareNode("globalSolar.anchors", [ROW_SCHEMAS.globalSolarAnchor], fresh.anchors, committed.anchors, ctx);
-            compareNode("globalSolar.windows", [ROW_SCHEMAS.globalSolarWindow], fresh.windows, committed.windows, ctx);
+            compareNode("globalSolar", {
+                anchors: [ROW_SCHEMAS.globalSolarAnchor],
+                windows: [ROW_SCHEMAS.globalSolarWindow],
+            }, fresh, committed, ctx);
             break;
         case "centralLine.json":
-            compareNode("centralLine.axisTrack", [ROW_SCHEMAS.axisTrack], fresh.axisTrack, committed.axisTrack, ctx);
-            compareNode("centralLine.centralLine", [ROW_SCHEMAS.centralLinePoint], fresh.centralLine, committed.centralLine, ctx);
+            compareNode("centralLine", {
+                axisTrack: [ROW_SCHEMAS.axisTrack],
+                centralLine: [ROW_SCHEMAS.centralLinePoint],
+            }, fresh, committed, ctx);
             break;
         case "cycles.json":
-            compareNode("cycles.seasons", [ROW_SCHEMAS.season], fresh.seasons, committed.seasons, ctx);
-            compareNode("cycles.apsides", [ROW_SCHEMAS.apsis], fresh.apsides, committed.apsides, ctx);
-            compareNode("cycles.earthApsides", [ROW_SCHEMAS.apsis], fresh.earthApsides, committed.earthApsides, ctx);
-            compareNode("cycles.equationOfTime", [ROW_SCHEMAS.equationOfTime], fresh.equationOfTime, committed.equationOfTime, ctx);
+            compareNode("cycles", {
+                seasons: [ROW_SCHEMAS.season],
+                apsides: [ROW_SCHEMAS.apsis],
+                earthApsides: [ROW_SCHEMAS.apsis],
+                equationOfTime: [ROW_SCHEMAS.equationOfTime],
+            }, fresh, committed, ctx);
             break;
         default: throw new Error(`checkFile: no schema for ${rel}`);
     }
     return ctx;
+}
+
+// Validate the whole candidate before replacing any committed fixtures.
+export function serializeCorpus(raw) {
+    return Object.entries(raw).map(([rel, data]) => {
+        const [first] = checkFile(rel, data, data).failures;
+        if (first) throw new Error(`${first.path}: ${first.msg}`);
+        return [rel, json(data)];
+    });
 }
 
 function reportDrift(rel, ctx) {
@@ -678,7 +757,7 @@ function main() {
     const metaDest = new URL("meta.json", FIXTURES_DIR);
 
     if (!check) {
-        for (const [rel, data] of Object.entries(raw)) writeFileSync(new URL(rel, FIXTURES_DIR), json(data));
+        for (const [rel, text] of serializeCorpus(raw)) writeFileSync(new URL(rel, FIXTURES_DIR), text);
         writeFileSync(metaDest, buildMeta(tsCommit, swiftCommit, files));
         console.log(`parity.mjs: wrote ${Object.keys(raw).length + 1} files`);
         return;

@@ -1,0 +1,31 @@
+{
+  "observer": {
+    "latitudeDeg": 48.4284,
+    "longitudeDeg": -123.3656,
+    "elevationM": 100
+  },
+  "startUtc": "2026-03-20T00:00:00.000Z",
+  "endUtc": "2026-03-22T00:00:00.000Z",
+  "minimumPlanets": 3,
+  "sunAltitudeDeg": -6,
+  "windows": [
+    {
+      "startUtc": "2026-03-20T02:56:21.546Z",
+      "endUtc": "2026-03-20T03:56:51.424Z",
+      "planets": [
+        "venus",
+        "jupiter",
+        "uranus"
+      ]
+    },
+    {
+      "startUtc": "2026-03-21T02:57:52.309Z",
+      "endUtc": "2026-03-21T03:59:47.502Z",
+      "planets": [
+        "venus",
+        "jupiter",
+        "uranus"
+      ]
+    }
+  ]
+}

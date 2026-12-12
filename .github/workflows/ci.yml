@@ -29,13 +29,20 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: node .github/ci-routes.mjs
-  # Unconditional: 7 seconds, cheaper to run than to reason about skipping.
+  # This required job also reports routing failures. Otherwise all three
+  # dependent language checks could count as successful skips.
   fixtures:
+    needs: changes
+    if: always()
     runs-on: ubuntu-latest
     steps:
+      - name: Require successful test selection
+        if: needs.changes.result != 'success'
+        run: exit 1
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
         with: { node-version-file: mise.toml }
+      - run: node --test fixtures/generate/event-grid.test.mjs
       - run: node fixtures/generate/derive.mjs --check
   typescript:
     needs: changes
@@ -50,6 +57,7 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm pack
+      - run: node --test ../fixtures/generate/parity.test.mjs
       - run: node ../fixtures/generate/parity.mjs --check "$GITHUB_SHA" "$GITHUB_SHA"
       - uses: actions/upload-artifact@v7.0.2
         with:

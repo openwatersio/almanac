@@ -129,7 +129,17 @@ final class ParityTests: XCTestCase {
             let planet: String; let observer: HorizonRow.Site; let heightAboveGroundM: Double
             let startMs: Int64; let endMs: Int64; let events: [Event]
         }
-        let heliocentric: [Helio]; let sky: [Sky]; let events: [Window]
+        struct Member: Codable {
+            let planet: String; let altDeg: Int; let elongationDeg: Int; let magnitude: Int
+        }
+        struct Parade: Codable {
+            let startMs: Int64; let endMs: Int64; let representativeMs: Int64; let planets: [Member]
+        }
+        struct Search: Codable {
+            let observer: HorizonRow.Site; let startMs: Int64; let endMs: Int64; let minimumPlanets: Int
+            let sunAltitudeDeg: Double; let heightAboveGroundM: Double; let windows: [Parade]
+        }
+        let heliocentric: [Helio]; let sky: [Sky]; let events: [Window]; let parades: [Search]
     }
 
     func testPlanetReproduction() throws {
@@ -158,7 +168,22 @@ final class ParityTests: XCTestCase {
             return PlanetsFile.Window(planet: row.planet, observer: row.observer, heightAboveGroundM: row.heightAboveGroundM, startMs: row.startMs, endMs: row.endMs,
                 events: values.map { PlanetsFile.Event(tMs: Self.qEventMs($0.time), kind: $0.kind.rawValue) })
         }
-        let encoded = try JSONEncoder().encode(PlanetsFile(heliocentric: heliocentric, sky: sky, events: events))
+        let parades = try expected.parades.map { row in
+            let site = try Observer(latitudeDeg: row.observer.latitudeDeg, longitudeDeg: row.observer.longitudeDeg, elevationM: row.observer.elevationM)
+            let values = try planetParades(from: Self.dateFromMs(row.startMs), to: Self.dateFromMs(row.endMs), observer: site,
+                                           minimumPlanets: row.minimumPlanets, sunAltitudeDeg: row.sunAltitudeDeg, heightAboveGroundM: row.heightAboveGroundM)
+            let windows = values.map { window in
+                let planets = window.planets.map { p in
+                    PlanetsFile.Member(planet: p.planet.rawValue, altDeg: Self.qScaled(p.altDeg, 1e6),
+                                       elongationDeg: Self.qScaled(p.elongationDeg, 1e6), magnitude: Self.qScaled(p.magnitude, 1e6))
+                }
+                return PlanetsFile.Parade(startMs: Self.qEventMs(window.startUtc), endMs: Self.qEventMs(window.endUtc),
+                                          representativeMs: Self.qEventMs(window.representativeTime), planets: planets)
+            }
+            return PlanetsFile.Search(observer: row.observer, startMs: row.startMs, endMs: row.endMs, minimumPlanets: row.minimumPlanets,
+                                      sunAltitudeDeg: row.sunAltitudeDeg, heightAboveGroundM: row.heightAboveGroundM, windows: windows)
+        }
+        let encoded = try JSONEncoder().encode(PlanetsFile(heliocentric: heliocentric, sky: sky, events: events, parades: parades))
         let actual = try JSONDecoder().decode(PlanetsFile.self, from: encoded)
         for (a, b) in zip(actual.heliocentric, expected.heliocentric) {
             for (x, y) in zip([a.xAu, a.yAu, a.zAu], [b.xAu, b.yAu, b.zAu]) { XCTAssertLessThanOrEqual(abs(x - y), 5) }
@@ -174,6 +199,21 @@ final class ParityTests: XCTestCase {
             XCTAssertEqual(a.events.count, b.events.count)
             for (x, y) in zip(a.events, b.events) {
                 XCTAssertEqual(x.kind, y.kind); XCTAssertLessThanOrEqual(abs(x.tMs - y.tMs), 100)
+            }
+        }
+        XCTAssertEqual(actual.parades.count, Self.meta.counts.planetParadeSearches)
+        for (a, b) in zip(actual.parades, expected.parades) {
+            XCTAssertEqual(a.windows.count, b.windows.count)
+            for (x, y) in zip(a.windows, b.windows) {
+                XCTAssertLessThanOrEqual(abs(x.startMs - y.startMs), 100)
+                XCTAssertLessThanOrEqual(abs(x.endMs - y.endMs), 100)
+                XCTAssertLessThanOrEqual(abs(x.representativeMs - y.representativeMs), 100)
+                XCTAssertEqual(x.planets.map(\.planet), y.planets.map(\.planet))
+                for (p, q) in zip(x.planets, y.planets) {
+                    XCTAssertLessThanOrEqual(abs(p.altDeg - q.altDeg), 5)
+                    XCTAssertLessThanOrEqual(abs(p.elongationDeg - q.elongationDeg), 5)
+                    XCTAssertLessThanOrEqual(abs(p.magnitude - q.magnitude), 5)
+                }
             }
         }
     }
@@ -229,8 +269,10 @@ final class ParityTests: XCTestCase {
     struct MetaFile: Decodable {
         struct Scales: Decodable { let angleDeg: Double; let distanceKm: Double; let distanceAu: Double; let fraction: Double }
         struct Tolerances: Decodable { let angleDeg: Double; let distanceKm: Double; let distanceAu: Double; let fraction: Double; let timeMs: Double }
+        struct Counts: Decodable { let planetParadeSearches: Int }
         let scales: Scales
         let tolerances: Tolerances
+        let counts: Counts
     }
 
     struct SunPosRow: Codable, Equatable { let raDeg: Int; let decDeg: Int; let distanceAu: Int }

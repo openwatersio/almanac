@@ -74,6 +74,7 @@ The functions have the same names and semantics in all three ports. TypeScript r
 | `planetAltAz(planet, time, observer)` | Planet other than Earth, instant, and observer | Refracted topocentric `azDeg` and `altDeg`. |
 | `planetIllumination(planet, time)` | Planet other than Earth and instant | `PlanetIllumination`: `fraction` in `[0, 1]`, `phaseAngleDeg` in `[0, 180]`, approximate airless `magnitude`, and apparent `elongationDeg` in `[0, 180]`. |
 | `planetEvents(planet, startUtc, endUtc, observer, heightAboveGroundM = 0)` | Planet other than Earth, half-open window, and observer | Sorted `PlanetEvent` values with `time` and `kind` (`rise` or `set`). |
+| `planetParades(startUtc, endUtc, observer, minimumPlanets, sunAltitudeDeg = -6, heightAboveGroundM = 0)` | Half-open window, observer, integer count from 1 to 7, Sun altitude in `[-90, 0]` degrees and optional eye height | Sorted `PlanetParade` windows with `startUtc`, `endUtc`, `representativeTime` and `planets` (a list of `ParadePlanet` values). |
 | `moonPosition(time)` | Instant | Geocentric apparent `raDeg`, `decDeg`, and `distanceKm` on the equator of date. |
 | `sunAltAz(time, observer)` | Instant and observer | Refracted topocentric `azDeg` and `altDeg`. |
 | `moonAltAz(time, observer)` | Instant and observer | Refracted topocentric `azDeg` and `altDeg`, including parallax. |
@@ -121,12 +122,22 @@ Each `TidalArgument` has a `value` in degrees and a `speed` in degrees per hour.
 
 Schureman’s derived angles `I`, `xi`, `nu`, `nup`, `nupp`, and `P` have no rate (`null` or `nil`). These and the mean angles wrap into `[0°, 360°)` except `P`, which is `p − xi`. The angular argument `T+h-s` (`thMinusS` in Swift and Kotlin) is the unwrapped sum of the Julian day’s fractional part times 360°, plus `h − s`. Its rate is 15°/h plus the rate of `h − s`.
 
+## Planet parades
+
+A window lasts as long as at least `minimumPlanets` are above the observer's horizon and the Sun is below `sunAltitudeDeg`. The default is civil twilight. The search uses the horizon convention of `planetEvents` (point center at horizon dip minus 34 arcminutes) and the twilight convention of `sunAltitudeEvents` (unrefracted center, independent of eye height). It solves crossings in fixed seven-day blocks from the Unix epoch. The shared solver resolves each altitude crossing on the same millisecond grid regardless of the query bounds. A query starting at the reported instant includes the crossing. A query ending there excludes it.
+
+A rise or falling Sun crossing starts eligibility at the reported millisecond. A set or rising Sun crossing ends it. Simultaneous crossings take effect together. Bodies with no crossing retain their state, including during polar day and night.
+
+Each result is a maximal, nonempty half-open interval `[startUtc, endUtc)` clipped to the query. Changes in membership do not split it while the minimum still holds. There is no minimum duration, calendar-day boundary, angular spread, alignment, elongation or brightness cut. Weather, obstructions and instrument requirements are outside this geometric search.
+
+Within each clipped window, choose the longest stretch with the same set of planets at the highest simultaneous count, breaking ties in favor of the earliest stretch. Its midpoint, rounded to the earlier millisecond, is `representativeTime`. Only planets up at that time appear in `planets`, in Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune order. Each `ParadePlanet` gives `planet`, refracted `altDeg` from `planetAltAz`, and `elongationDeg` and approximate airless `magnitude` from `planetIllumination`. A planet can be low enough to be hard to see, even below the horizontal plane when the horizon dips.
+
 ## Shared behavior
 
 | Concern | Rule |
 | --- | --- |
 | Instant precision | Every input and returned instant is normalized to integer epoch milliseconds by truncation toward zero, matching ECMAScript TimeClip. Swift and Kotlin must not floor negative fractional milliseconds. |
-| Non-finite input | Any non-finite numeric or time input is a validation error in all three ports. |
+| Non-finite input | Any non-finite numeric or time input is a validation error in all three ports. JavaScript callers must supply numbers for coordinates, elevation, eye height and Sun altitude. Omit optional values to use their defaults. Passing `null` or a numeric string throws `RangeError`. |
 | Out-of-interval time | TypeScript throws `AlmanacOutOfRangeError` for sky operations. For tides, JavaScript converts an out-of-interval instant to an invalid `Date`, and `tidalAstronomy` throws `RangeError`. Swift throws `AlmanacError.outOfRange`; Kotlin throws `AlmanacOutOfRangeException` (an `IllegalArgumentException`). |
 | Invalid observer or argument | TypeScript throws `RangeError`; Swift throws `AlmanacError.invalidObserver` or `AlmanacError.invalidArgument`; Kotlin throws `IllegalArgumentException`. |
 | Reversed or empty window | `startUtc ≥ endUtc` returns an empty list. |
@@ -158,6 +169,7 @@ External fixtures determine physical correctness. Committed raw responses preser
 - Sun and Moon positions and distances use JPL Horizons across the supported interval. Coarse files are TT-labeled; dense current-era files exercise the public UT1-like API.
 - Fixed-star apparent places and horizontal positions use J2000 catalog coordinates from SIMBAD and the USNO celestial-navigation almanac's Greenwich hour angle, declination, altitude, and azimuth. Greenwich hour angle is `greenwichSiderealTime` minus `starPosition`'s right ascension, so those rows check sidereal time too. Star places and sidereal time also match pinned Astronomy Engine 2.1.19 references in the migration tests to within a milliarcsecond.
 - Rise, set, twilight, and phase events use USNO data. Nautical and astronomical twilight also use a dedicated one-minute Horizons altitude grid because the USNO daily service reports only civil twilight.
+- Planet parades use [one-minute Horizons grids](../fixtures/planets/meta.json) for the Sun and seven planets at Victoria on March 20–21, 2026 UTC. The planet grids use 100 m elevation and zero eye height. The overlapping Sun grid uses sea level. Interpolating the limiting altitude at each crossing checks both three-planet windows, their participants and all four boundaries within the 60-second event tolerance.
 - Sun altitude events use the same airless one-minute Horizons grid at `+6°`, `-0.3°`, `-4°`, and `-8°`, at Victoria, 60°N, 20°N, and 70.5°N. The 70.5°N days put the Sun's daily extremum within hundredths of a degree of `+6°`, `-0.3°`, and `-4°` next to days with no crossing, and every grid block must return each crossing once and nothing else. A one-minute brute-force scan at 88.5°N covers the flattening band.
 - Transits use USNO's daily upper transit of the Moon and lower transit of the Sun and Moon, which it lists when the body is above the horizon, and one-minute Horizons local apparent hour angle grids at Victoria and 88.5°S for both kinds and both bodies. A one-minute brute-force hour-angle scan at 88.5°S and 89.5°N covers the flattening band.
 - Moon orientation uses hourly Horizons topocentric apparent positions of the Moon and Sun through March 2026 at Victoria and 70.5°N. Horizons' `PsAng` is measured from the ICRF pole, so the bright-limb reference applies the same formula to Horizons' apparent positions on the equator of date, and derive.mjs asserts that the formula on Horizons' ICRF positions reproduces `PsAng` plus 180°. The parallactic angle reference comes from Horizons' airless azimuth and elevation, and agrees with Horizons' hour angle and declination. A spherical-trigonometry oracle from the unrefracted azimuth and altitude checks the parallactic angle at eight latitudes.

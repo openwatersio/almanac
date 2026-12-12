@@ -24,10 +24,7 @@ Algorithms translated from [Astronomy Engine](https://github.com/cosinekitty/ast
 
 Almanac benchmarks TypeScript, Swift, and Kotlin/JVM against the same 39 workloads. They cover positions and sky tracks for the Sun, Moon, planets, and stars, as well as rise and set, transits, lunar phases, seasonal events, and eclipse searches.
 
-Event searches find altitude extrema with Brent's method and altitude crossings
-with a cosine-seeded secant solver, each root proven inside a half-second
-bracket, and the TypeScript Sun series evaluates its terms as straight-line
-arithmetic. Median query time relative to v0.4.1:
+Event searches use Brent's method to find altitude extrema and a cosine estimate to start the secant search for each crossing. The solver resolves each crossing to an exact zero or two adjacent milliseconds, using bisection when needed. The TypeScript Sun series evaluates its terms as straight-line arithmetic. The table shows historical median query times relative to v0.4.1.
 
 | Workload | TypeScript: less time | Swift: less time |
 | --- | ---: | ---: |
@@ -70,7 +67,7 @@ Migration guides for [SunCalc](docs/migrating-from-suncalc.md), [Astronomy Engin
 
 Angles use degrees. All three ports provide `degreesToRadians(angle)` and `radiansToDegrees(angle)` for callers that use radians. These functions preserve sign and full turns without wrapping or changing the angle's origin; non-finite inputs and conversion overflow raise validation errors. Swift calls use `try`.
 
-For an instantaneous day/night decision, `sunIsUp(time, observer, heightAboveGroundM = 0)` uses the same upper-limb convention as sunrise and sunset, including polar periods. See the [day/night recipe](docs/cookbook.md).
+For an instantaneous day/night decision, `sunIsUp(time, observer, heightAboveGroundM = 0)` uses the same upper-limb convention as sunrise and sunset, including polar periods. See the [day/night recipe](docs/cookbook.md#day-and-night-for-a-display).
 
 For harmonic tide and current models, `tidalAstronomy(time)` returns the [mean tidal arguments, rates, and Schureman angles](docs/CONTRACT.md#tidal-astronomy) in all three ports. Swift calls use `try`.
 
@@ -167,7 +164,7 @@ const crossings = sunEvents(today, tomorrow, viewer, eyeHeightM);
 Requires a Swift 6 or newer toolchain.
 
 ```swift
-.package(url: "https://github.com/openwatersio/almanac.git", exact: "0.13.0")
+.package(url: "https://github.com/openwatersio/almanac.git", exact: "0.15.0")
 ```
 
 ```swift
@@ -287,7 +284,29 @@ let crossings = try planetEvents(.venus, from: now, to: now.addingTimeInterval(8
 
 Earth is included for the solar-system view. Earth-based position, altitude/azimuth, illumination, and rise/set reject Earth. Sky coordinates include light-time and apparent corrections; heliocentric scene coordinates do not.
 
-A viewing-window policy can combine planet altitude above the horizon, Sun altitude, elongation, and brightness. Actual visibility also depends on weather and observing conditions. Magnitude is approximate: the pinned model and Horizons differ by up to 0.75 magnitudes for extreme Venus crescents in the fixture interval.
+### Planet parades
+
+Use a source revision that includes `planetParades`. Version 0.15.0 predates this API in all three languages.
+
+`planetParades` finds continuous windows when at least the requested number of planets are above an observer's horizon and the Sun is below a chosen altitude. The default is −6° (civil twilight). The search includes Uranus and Neptune and imposes no limit on how far apart the planets are.
+
+For example, search the evening of February 28, 2026 in Victoria, Canada, for six planets.
+
+```ts
+import { planetParades } from '@openwaters/almanac';
+
+const victoria = { latitudeDeg: 48.4284, longitudeDeg: -123.3656 };
+const start = new Date('2026-02-28T17:00:00-08:00');
+const end = new Date('2026-02-28T22:00:00-08:00');
+for (const window of planetParades(start, end, victoria, 6)) {
+  console.log(window.startUtc, window.endUtc, window.representativeTime);
+  console.table(window.planets);
+}
+```
+
+This gives one window from about 18:28 to 19:01 local time. Near the midpoint, Mercury and Venus are only about 3° and 2.5° above the horizontal plane. Each planet's altitude, solar elongation and approximate magnitude help you decide what might be visible with your equipment. The search assumes an unobstructed horizon and ignores weather. For extreme Venus crescents, the magnitude model and Horizons differ by up to 0.75 magnitudes in the fixture interval.
+
+Membership can change during a window. The [representative time](docs/CONTRACT.md#planet-parades) shows the largest group up together. For the same search in Swift and Kotlin, see the [cookbook](docs/cookbook.md#planet-parades).
 
 ### Eclipse searches
 
