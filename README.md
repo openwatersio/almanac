@@ -164,7 +164,7 @@ const crossings = sunEvents(today, tomorrow, viewer, eyeHeightM);
 Requires a Swift 6 or newer toolchain.
 
 ```swift
-.package(url: "https://github.com/openwatersio/almanac.git", exact: "0.15.0")
+.package(url: "https://github.com/openwatersio/almanac.git", exact: "0.16.0")
 ```
 
 ```swift
@@ -250,7 +250,7 @@ let brightLimbFromZenithDeg = orientation.brightLimbAngleDeg - orientation.paral
 
 ### Planetary views
 
-The alignment examples need a version newer than 0.15.0 that includes `planetHeliocentricAlignment`, or a source build with that function. To try them from source, build the [TypeScript package](CONTRIBUTING.md#development-checks) and install its local `typescript/` directory, or use `.package(path: "/path/to/almanac")` in SwiftPM.
+The `planetHeliocentricAlignment` and `planetParades` examples require Almanac 0.16.0 or later.
 
 Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune have geometric Sun-centered positions in AU, in fixed J2000 equatorial coordinates. Place the Sun at `(0, 0, 0)` and orient the scene's camera for the desired view:
 
@@ -293,8 +293,6 @@ Earth is included for the solar-system view. Earth-based position, altitude/azim
 In a top-down view, [heliocentric alignment](docs/CONTRACT.md#heliocentric-planetary-alignment) gives the smallest arc containing the selected planets on the fixed J2000 mean ecliptic. Draw it in increasing longitude from `startLongitudeDeg` to `endLongitudeDeg`. An arc from 359° to 1° spans 2°. Compare `spreadDeg` with 180° to check whether the planets fit on one side of the Sun, or choose a narrower limit such as 45°. This measures a projected grouping and says nothing about whether the planets line up in Earth's sky.
 
 ### Planet parades
-
-Use a source revision that includes `planetParades`. Version 0.15.0 predates this API in all three languages.
 
 `planetParades` finds continuous windows when at least the requested number of planets are above an observer's horizon and the Sun is below a chosen altitude. The default is −6° (civil twilight). The search includes Uranus and Neptune and imposes no limit on how far apart the planets are.
 
