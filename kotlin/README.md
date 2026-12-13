@@ -22,13 +22,13 @@ In `build.gradle.kts`, use the version from the pinned checkout's `typescript/pa
 
 ```kotlin
 dependencies {
-    implementation("io.openwaters:almanac:0.15.0")
+    implementation("io.openwaters:almanac:0.16.0")
 }
 ```
 
 The independent [`smoke`](smoke) composite build demonstrates source consumption without accessing internal helpers.
 
-For the examples below, pin a commit that includes both `planetHeliocentricAlignment` and `planetParades`. The `v0.15.0` tag predates both functions.
+For the `planetHeliocentricAlignment` and `planetParades` examples, pin the commit tagged `v0.16.0` or a later release.
 
 ```kotlin
 import io.openwaters.almanac.*
