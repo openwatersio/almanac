@@ -1,9 +1,11 @@
 // SearchPlanetApsis (Earth), pinned Astronomy Engine 865d3da7d8112bbc7911238052c6af4aaf877181.
 // Central difference in UT, orbital-period/6 brackets; fixed J2000 grid gives window-independent roots.
+// The distance comes from the complete VSOP87B radius series, not upstream's shortened one.
 import { assertSupported, assertSupportedWindowEnd } from './types.js';
 import { utDays, ttDaysFromUt, dateFromUt } from './time.js';
 import { KM_PER_AU } from './nutation.js';
-import { earthHelioDistance } from './sun.js';
+import { vsopFormula } from './planetModels.js';
+import { vsopEarthRadius } from './earthRadius.js';
 import { search, quantizedUt, assertReached } from './events.js';
 
 /** Closest approach or farthest remove of the Earth from the Sun's centre. */
@@ -11,6 +13,16 @@ export type EarthApsisKind = 'perihelion' | 'aphelion';
 
 /** A terrestrial perihelion or aphelion, with the Sun–Earth centre distance there. */
 export interface EarthApsis { time: Date; kind: EarthApsisKind; distanceKm: number; }
+
+/**
+ * UPSTREAM: `HelioDistance(Body.Earth)`, in AU, over the complete radius
+ * series. Near an apsis the distance changes by only a few kilometers in two
+ * hours, so the terms upstream's shortened series drops move the zero of the
+ * radial velocity by up to two hours.
+ */
+function earthHelioDistance(tt: number): number {
+    return vsopFormula(vsopEarthRadius, tt / 365250, false);
+}
 
 /** UPSTREAM: the central-difference half-width `dt` inside `SearchPlanetApsis`. */
 const SLOPE_DT_DAYS = 0.001;

@@ -36,7 +36,7 @@ tasks.jacocoTestReport {
     dependsOn(tasks.test)
     reports { xml.required = true; html.required = true }
     classDirectories.setFrom(sourceSets.main.get().output.asFileTree.matching {
-        exclude("io/openwaters/almanac/MoonTablesKt.class", "io/openwaters/almanac/PlanetModelsKt.class")
+        exclude("io/openwaters/almanac/MoonTablesKt.class", "io/openwaters/almanac/PlanetModelsKt.class", "io/openwaters/almanac/EarthRadiusKt.class")
     })
 }
 tasks.jacocoTestCoverageVerification {

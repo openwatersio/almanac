@@ -6,7 +6,7 @@ import { earthHelioVector, vsopRotate, vsopSphereToRect } from './sun.js';
 import { C_AUDAY, PI2, type Vec3 } from './nutation.js';
 
 // VsopFormula / CalcVsop: pinned astronomy.ts#L3191 / #L3255.
-function vsopFormula(formula: VsopFormula, t: number, clampAngle: boolean): number {
+export function vsopFormula(formula: VsopFormula, t: number, clampAngle: boolean): number {
     let tpower = 1, coord = 0;
     for (const series of formula) {
         let sum = 0;

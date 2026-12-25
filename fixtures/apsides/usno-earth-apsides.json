@@ -1,0 +1,1210 @@
+[
+  {
+    "utc": "1950-01-03T06:17:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1950-07-05T22:31:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1951-01-02T03:51:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1951-07-04T20:54:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1952-01-04T20:41:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1952-07-03T02:18:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1953-01-02T06:37:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1953-07-05T18:19:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1954-01-02T08:19:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1954-07-03T19:54:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1955-01-04T12:20:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1955-07-04T22:04:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1956-01-02T13:23:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1956-07-05T01:12:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1957-01-03T06:30:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1957-07-03T00:21:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1958-01-03T13:24:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1958-07-05T19:54:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1959-01-02T00:17:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1959-07-05T06:34:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1960-01-04T18:52:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1960-07-02T21:33:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1961-01-02T16:47:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1961-07-05T19:52:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1962-01-02T04:48:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1962-07-04T04:48:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1963-01-04T19:36:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1963-07-04T13:26:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1964-01-02T20:44:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1964-07-05T12:06:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1965-01-02T19:17:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1965-07-03T08:21:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1966-01-03T22:47:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1966-07-05T11:51:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1967-01-02T05:55:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1967-07-05T14:28:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1968-01-04T18:02:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1968-07-02T19:55:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1969-01-03T01:06:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1969-07-05T19:53:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1970-01-01T21:09:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1970-07-04T14:50:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1971-01-04T18:31:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1971-07-04T04:14:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1972-01-03T04:14:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1972-07-05T16:58:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1973-01-02T11:59:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1973-07-03T14:58:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1974-01-04T09:40:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1974-07-05T01:26:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1975-01-02T12:56:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1975-07-06T02:35:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1976-01-04T11:04:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1976-07-03T03:20:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1977-01-03T09:54:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1977-07-05T20:28:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1978-01-01T23:18:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1978-07-05T00:18:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1979-01-04T22:35:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1979-07-03T21:03:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1980-01-03T14:44:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1980-07-05T17:43:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1981-01-02T01:41:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1981-07-03T23:03:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1982-01-04T11:19:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1982-07-04T13:30:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1983-01-02T15:16:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1983-07-06T09:59:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1984-01-03T21:59:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1984-07-03T06:22:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1985-01-03T19:53:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1985-07-05T10:16:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1986-01-02T04:54:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1986-07-05T10:05:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1987-01-04T23:02:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1987-07-04T01:01:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1988-01-03T23:58:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1988-07-05T23:56:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1989-01-01T21:52:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1989-07-04T11:33:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1990-01-04T17:23:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1990-07-04T05:04:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1991-01-03T02:59:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1991-07-06T15:26:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1992-01-03T15:02:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1992-07-03T12:07:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1993-01-04T03:04:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1993-07-04T22:21:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1994-01-02T05:54:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1994-07-05T19:17:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1995-01-04T11:05:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1995-07-04T02:17:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1996-01-04T07:25:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1996-07-05T19:00:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1997-01-01T23:16:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1997-07-04T19:19:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1998-01-04T21:15:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1998-07-03T23:50:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "1999-01-03T13:00:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "1999-07-06T22:51:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2000-01-03T05:18:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2000-07-03T23:49:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2001-01-04T08:52:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2001-07-04T13:37:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2002-01-02T14:09:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2002-07-06T03:47:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2003-01-04T05:02:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2003-07-04T05:40:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2004-01-04T17:42:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2004-07-05T10:54:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2005-01-02T00:35:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2005-07-05T04:58:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2006-01-04T15:30:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2006-07-03T23:10:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2007-01-03T19:43:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2007-07-06T23:53:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2008-01-02T23:51:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2008-07-04T07:41:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2009-01-04T15:30:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2009-07-04T01:40:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2010-01-03T00:09:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2010-07-06T11:30:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2011-01-03T18:32:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2011-07-04T14:54:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2012-01-05T00:32:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2012-07-05T03:32:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2013-01-02T04:38:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2013-07-05T14:44:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2014-01-04T11:58:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2014-07-04T00:13:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2015-01-04T06:36:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2015-07-06T19:40:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2016-01-02T22:49:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2016-07-04T16:24:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2017-01-04T14:18:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2017-07-03T20:11:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2018-01-03T05:35:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2018-07-06T16:47:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2019-01-03T05:20:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2019-07-04T22:11:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2020-01-05T07:48:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2020-07-04T11:35:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2021-01-02T13:50:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2021-07-05T22:27:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2022-01-04T06:54:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2022-07-04T07:11:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2023-01-04T16:17:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2023-07-06T20:06:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2024-01-03T00:38:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2024-07-05T05:06:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2025-01-04T13:28:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2025-07-03T19:55:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2026-01-03T17:15:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2026-07-06T17:30:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2027-01-03T02:33:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2027-07-05T05:06:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2028-01-05T12:28:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2028-07-03T22:18:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2029-01-02T18:13:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2029-07-06T05:12:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2030-01-03T10:12:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2030-07-04T12:57:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2031-01-04T20:48:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2031-07-06T07:10:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2032-01-03T05:11:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2032-07-05T11:53:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2033-01-04T11:51:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2033-07-03T20:52:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2034-01-04T04:47:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2034-07-06T18:49:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2035-01-03T00:54:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2035-07-05T18:21:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2036-01-05T14:17:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2036-07-03T21:17:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2037-01-03T04:00:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2037-07-06T12:05:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2038-01-03T05:01:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2038-07-04T19:46:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2039-01-05T06:41:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2039-07-05T13:25:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2040-01-03T11:32:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2040-07-05T19:01:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2041-01-03T21:52:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2041-07-04T01:38:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2042-01-04T09:06:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2042-07-06T13:10:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2043-01-02T22:15:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2043-07-06T02:24:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2044-01-05T12:52:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2044-07-03T15:24:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2045-01-03T14:56:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2045-07-06T12:51:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2046-01-03T00:57:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2046-07-05T06:06:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2047-01-05T11:44:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2047-07-05T06:32:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2048-01-03T18:05:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2048-07-06T05:07:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2049-01-03T10:27:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2049-07-04T09:06:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2050-01-04T19:35:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2050-07-06T01:57:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2051-01-03T05:31:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2051-07-06T10:23:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2052-01-05T09:18:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2052-07-03T16:38:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2053-01-03T22:18:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2053-07-06T12:30:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2054-01-02T17:59:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2054-07-05T15:41:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2055-01-05T12:24:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2055-07-04T20:52:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2056-01-04T03:44:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2056-07-06T08:54:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2057-01-03T03:10:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2057-07-04T16:41:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2058-01-05T04:00:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2058-07-05T15:42:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2059-01-03T10:44:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2059-07-06T21:25:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2060-01-04T22:56:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2060-07-03T22:59:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2061-01-04T07:33:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2061-07-06T07:19:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2062-01-02T21:16:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2062-07-05T23:47:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2063-01-05T13:41:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2063-07-04T15:21:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2064-01-04T11:54:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2064-07-06T10:56:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2065-01-02T15:10:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2065-07-05T01:37:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2066-01-05T05:45:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2066-07-05T01:43:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2067-01-03T17:05:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2067-07-07T03:13:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2068-01-04T14:29:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2068-07-04T04:06:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2069-01-04T18:25:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2069-07-05T23:15:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2070-01-03T02:50:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2070-07-06T12:01:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2071-01-05T09:44:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2071-07-04T20:40:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2072-01-04T21:02:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2072-07-06T13:26:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2073-01-02T14:41:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2073-07-05T10:53:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2074-01-05T11:25:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2074-07-04T14:25:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2075-01-04T02:14:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2075-07-07T06:43:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2076-01-03T23:33:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2076-07-04T11:19:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2077-01-04T20:52:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2077-07-05T10:10:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2078-01-03T04:23:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2078-07-06T19:39:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2079-01-05T00:14:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2079-07-04T21:26:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2080-01-05T07:55:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2080-07-06T06:40:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2081-01-02T18:56:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2081-07-05T21:26:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2082-01-05T13:51:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2082-07-04T16:22:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2083-01-04T11:27:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2083-07-07T15:14:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2084-01-03T16:49:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2084-07-04T22:43:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2085-01-05T04:33:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2085-07-04T21:34:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2086-01-03T15:22:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2086-07-07T01:39:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2087-01-04T16:38:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2087-07-05T02:06:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2088-01-05T14:59:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2088-07-05T22:11:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2089-01-02T17:01:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2089-07-06T07:15:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2090-01-05T04:45:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2090-07-04T15:09:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2091-01-04T19:22:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2091-07-07T12:55:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2092-01-03T15:29:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2092-07-05T05:57:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2093-01-05T10:16:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2093-07-04T13:21:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2094-01-04T00:17:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2094-07-07T10:07:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2095-01-04T03:56:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2095-07-05T13:09:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2096-01-05T21:56:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2096-07-05T13:39:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2097-01-03T00:52:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2097-07-06T16:04:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2098-01-05T02:34:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2098-07-04T16:43:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2099-01-05T06:18:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2099-07-07T08:08:00Z",
+    "kind": "aphelion"
+  },
+  {
+    "utc": "2100-01-03T13:54:00Z",
+    "kind": "perihelion"
+  },
+  {
+    "utc": "2100-07-06T15:59:00Z",
+    "kind": "aphelion"
+  }
+]

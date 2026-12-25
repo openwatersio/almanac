@@ -1,0 +1,11 @@
+{
+  "source": "Astronomy Engine's copy of the VSOP87B Earth series (Bretagnon and Francou), heliocentric spherical variables L, B, R for the J2000 ecliptic",
+  "commit": "865d3da7d8112bbc7911238052c6af4aaf877181",
+  "requests": {
+    "VSOP87B.ear": {
+      "url": "https://raw.githubusercontent.com/cosinekitty/astronomy/865d3da7d8112bbc7911238052c6af4aaf877181/generate/vsop/VSOP87B.ear",
+      "retrieved": "2026-12-25"
+    }
+  },
+  "note": "Verbatim. Each term line ends with amplitude A, phase B, and frequency C of A*cos(B + C*t), t in Julian millennia of TT from J2000. Variable 3 is the radius in AU, which the earthRadius tables in the three ports copy in full."
+}

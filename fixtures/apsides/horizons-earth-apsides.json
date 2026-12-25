@@ -1,0 +1,1512 @@
+[
+  {
+    "tt": "1950-01-03T06:17:45Z",
+    "kind": "perihelion",
+    "distanceKm": 147088732.2
+  },
+  {
+    "tt": "1950-07-05T22:31:06Z",
+    "kind": "aphelion",
+    "distanceKm": 152098453.3
+  },
+  {
+    "tt": "1951-01-02T03:51:42Z",
+    "kind": "perihelion",
+    "distanceKm": 147098650.5
+  },
+  {
+    "tt": "1951-07-04T20:54:05Z",
+    "kind": "aphelion",
+    "distanceKm": 152106599.7
+  },
+  {
+    "tt": "1952-01-04T20:41:34Z",
+    "kind": "perihelion",
+    "distanceKm": 147095987
+  },
+  {
+    "tt": "1952-07-03T02:18:27Z",
+    "kind": "aphelion",
+    "distanceKm": 152100344.7
+  },
+  {
+    "tt": "1953-01-02T06:37:52Z",
+    "kind": "perihelion",
+    "distanceKm": 147091211.9
+  },
+  {
+    "tt": "1953-07-05T18:19:12Z",
+    "kind": "aphelion",
+    "distanceKm": 152097976.1
+  },
+  {
+    "tt": "1954-01-02T08:19:11Z",
+    "kind": "perihelion",
+    "distanceKm": 147102379.1
+  },
+  {
+    "tt": "1954-07-03T19:54:09Z",
+    "kind": "aphelion",
+    "distanceKm": 152098313.5
+  },
+  {
+    "tt": "1955-01-04T12:21:03Z",
+    "kind": "perihelion",
+    "distanceKm": 147093048.4
+  },
+  {
+    "tt": "1955-07-04T22:04:34Z",
+    "kind": "aphelion",
+    "distanceKm": 152095264.8
+  },
+  {
+    "tt": "1956-01-02T13:23:58Z",
+    "kind": "perihelion",
+    "distanceKm": 147092576.9
+  },
+  {
+    "tt": "1956-07-05T01:12:55Z",
+    "kind": "aphelion",
+    "distanceKm": 152105408.5
+  },
+  {
+    "tt": "1957-01-03T06:30:24Z",
+    "kind": "perihelion",
+    "distanceKm": 147101250.1
+  },
+  {
+    "tt": "1957-07-03T00:21:43Z",
+    "kind": "aphelion",
+    "distanceKm": 152101936
+  },
+  {
+    "tt": "1958-01-03T13:25:00Z",
+    "kind": "perihelion",
+    "distanceKm": 147093940.6
+  },
+  {
+    "tt": "1958-07-05T19:54:53Z",
+    "kind": "aphelion",
+    "distanceKm": 152095832.1
+  },
+  {
+    "tt": "1959-01-02T00:17:56Z",
+    "kind": "perihelion",
+    "distanceKm": 147097242.1
+  },
+  {
+    "tt": "1959-07-05T06:34:11Z",
+    "kind": "aphelion",
+    "distanceKm": 152105569
+  },
+  {
+    "tt": "1960-01-04T18:52:18Z",
+    "kind": "perihelion",
+    "distanceKm": 147092875.2
+  },
+  {
+    "tt": "1960-07-02T21:33:22Z",
+    "kind": "aphelion",
+    "distanceKm": 152101980.8
+  },
+  {
+    "tt": "1961-01-02T16:47:53Z",
+    "kind": "perihelion",
+    "distanceKm": 147085922.4
+  },
+  {
+    "tt": "1961-07-05T19:52:55Z",
+    "kind": "aphelion",
+    "distanceKm": 152098948
+  },
+  {
+    "tt": "1962-01-02T04:48:54Z",
+    "kind": "perihelion",
+    "distanceKm": 147099425.6
+  },
+  {
+    "tt": "1962-07-04T04:48:44Z",
+    "kind": "aphelion",
+    "distanceKm": 152102673.4
+  },
+  {
+    "tt": "1963-01-04T19:36:32Z",
+    "kind": "perihelion",
+    "distanceKm": 147095598.7
+  },
+  {
+    "tt": "1963-07-04T13:27:09Z",
+    "kind": "aphelion",
+    "distanceKm": 152098415.6
+  },
+  {
+    "tt": "1964-01-02T20:44:40Z",
+    "kind": "perihelion",
+    "distanceKm": 147094328.7
+  },
+  {
+    "tt": "1964-07-05T12:06:53Z",
+    "kind": "aphelion",
+    "distanceKm": 152103647.7
+  },
+  {
+    "tt": "1965-01-02T19:17:22Z",
+    "kind": "perihelion",
+    "distanceKm": 147102639.6
+  },
+  {
+    "tt": "1965-07-03T08:21:40Z",
+    "kind": "aphelion",
+    "distanceKm": 152099356.1
+  },
+  {
+    "tt": "1966-01-03T22:47:54Z",
+    "kind": "perihelion",
+    "distanceKm": 147095130.9
+  },
+  {
+    "tt": "1966-07-05T11:51:20Z",
+    "kind": "aphelion",
+    "distanceKm": 152089950.9
+  },
+  {
+    "tt": "1967-01-02T05:55:14Z",
+    "kind": "perihelion",
+    "distanceKm": 147097866
+  },
+  {
+    "tt": "1967-07-05T14:28:58Z",
+    "kind": "aphelion",
+    "distanceKm": 152101263.6
+  },
+  {
+    "tt": "1968-01-04T18:02:39Z",
+    "kind": "perihelion",
+    "distanceKm": 147098783.7
+  },
+  {
+    "tt": "1968-07-02T19:55:50Z",
+    "kind": "aphelion",
+    "distanceKm": 152101379.4
+  },
+  {
+    "tt": "1969-01-03T01:06:58Z",
+    "kind": "perihelion",
+    "distanceKm": 147091963.6
+  },
+  {
+    "tt": "1969-07-05T19:53:44Z",
+    "kind": "aphelion",
+    "distanceKm": 152097026.1
+  },
+  {
+    "tt": "1970-01-01T21:09:35Z",
+    "kind": "perihelion",
+    "distanceKm": 147100916.9
+  },
+  {
+    "tt": "1970-07-04T14:50:46Z",
+    "kind": "aphelion",
+    "distanceKm": 152103266.3
+  },
+  {
+    "tt": "1971-01-04T18:31:53Z",
+    "kind": "perihelion",
+    "distanceKm": 147094517.6
+  },
+  {
+    "tt": "1971-07-04T04:14:45Z",
+    "kind": "aphelion",
+    "distanceKm": 152100227.5
+  },
+  {
+    "tt": "1972-01-03T04:14:39Z",
+    "kind": "perihelion",
+    "distanceKm": 147086974.2
+  },
+  {
+    "tt": "1972-07-05T16:58:58Z",
+    "kind": "aphelion",
+    "distanceKm": 152104254.4
+  },
+  {
+    "tt": "1973-01-02T12:00:06Z",
+    "kind": "perihelion",
+    "distanceKm": 147096077.4
+  },
+  {
+    "tt": "1973-07-03T14:58:21Z",
+    "kind": "aphelion",
+    "distanceKm": 152103996.4
+  },
+  {
+    "tt": "1974-01-04T09:41:08Z",
+    "kind": "perihelion",
+    "distanceKm": 147093954.5
+  },
+  {
+    "tt": "1974-07-05T01:26:53Z",
+    "kind": "aphelion",
+    "distanceKm": 152093607.7
+  },
+  {
+    "tt": "1975-01-02T12:56:21Z",
+    "kind": "perihelion",
+    "distanceKm": 147097945.8
+  },
+  {
+    "tt": "1975-07-06T02:35:57Z",
+    "kind": "aphelion",
+    "distanceKm": 152102831.1
+  },
+  {
+    "tt": "1976-01-04T11:05:15Z",
+    "kind": "perihelion",
+    "distanceKm": 147102558.5
+  },
+  {
+    "tt": "1976-07-03T03:20:28Z",
+    "kind": "aphelion",
+    "distanceKm": 152100638.9
+  },
+  {
+    "tt": "1977-01-03T09:54:27Z",
+    "kind": "perihelion",
+    "distanceKm": 147093968.2
+  },
+  {
+    "tt": "1977-07-05T20:29:01Z",
+    "kind": "aphelion",
+    "distanceKm": 152090346.6
+  },
+  {
+    "tt": "1978-01-01T23:18:54Z",
+    "kind": "perihelion",
+    "distanceKm": 147101234.3
+  },
+  {
+    "tt": "1978-07-05T00:18:47Z",
+    "kind": "aphelion",
+    "distanceKm": 152096925.7
+  },
+  {
+    "tt": "1979-01-04T22:35:56Z",
+    "kind": "perihelion",
+    "distanceKm": 147099487.8
+  },
+  {
+    "tt": "1979-07-03T21:04:11Z",
+    "kind": "aphelion",
+    "distanceKm": 152096277.7
+  },
+  {
+    "tt": "1980-01-03T14:45:02Z",
+    "kind": "perihelion",
+    "distanceKm": 147092882.6
+  },
+  {
+    "tt": "1980-07-05T17:43:45Z",
+    "kind": "aphelion",
+    "distanceKm": 152099938.3
+  },
+  {
+    "tt": "1981-01-02T01:41:55Z",
+    "kind": "perihelion",
+    "distanceKm": 147102483.8
+  },
+  {
+    "tt": "1981-07-03T23:04:15Z",
+    "kind": "aphelion",
+    "distanceKm": 152103417.5
+  },
+  {
+    "tt": "1982-01-04T11:19:38Z",
+    "kind": "perihelion",
+    "distanceKm": 147098820.9
+  },
+  {
+    "tt": "1982-07-04T13:30:32Z",
+    "kind": "aphelion",
+    "distanceKm": 152093659.8
+  },
+  {
+    "tt": "1983-01-02T15:17:13Z",
+    "kind": "perihelion",
+    "distanceKm": 147094086.5
+  },
+  {
+    "tt": "1983-07-06T09:59:26Z",
+    "kind": "aphelion",
+    "distanceKm": 152102792.7
+  },
+  {
+    "tt": "1984-01-03T21:59:30Z",
+    "kind": "perihelion",
+    "distanceKm": 147096394.7
+  },
+  {
+    "tt": "1984-07-03T06:22:44Z",
+    "kind": "aphelion",
+    "distanceKm": 152104923
+  },
+  {
+    "tt": "1985-01-03T19:53:51Z",
+    "kind": "perihelion",
+    "distanceKm": 147087806.2
+  },
+  {
+    "tt": "1985-07-05T10:17:18Z",
+    "kind": "aphelion",
+    "distanceKm": 152094508.3
+  },
+  {
+    "tt": "1986-01-02T04:55:21Z",
+    "kind": "perihelion",
+    "distanceKm": 147096409.2
+  },
+  {
+    "tt": "1986-07-05T10:05:47Z",
+    "kind": "aphelion",
+    "distanceKm": 152102837.4
+  },
+  {
+    "tt": "1987-01-04T23:03:03Z",
+    "kind": "perihelion",
+    "distanceKm": 147099737.1
+  },
+  {
+    "tt": "1987-07-04T01:01:51Z",
+    "kind": "aphelion",
+    "distanceKm": 152101751.2
+  },
+  {
+    "tt": "1988-01-03T23:59:14Z",
+    "kind": "perihelion",
+    "distanceKm": 147092421.4
+  },
+  {
+    "tt": "1988-07-05T23:56:36Z",
+    "kind": "aphelion",
+    "distanceKm": 152098756.5
+  },
+  {
+    "tt": "1989-01-01T21:53:25Z",
+    "kind": "perihelion",
+    "distanceKm": 147100809.6
+  },
+  {
+    "tt": "1989-07-04T11:33:54Z",
+    "kind": "aphelion",
+    "distanceKm": 152099667.5
+  },
+  {
+    "tt": "1990-01-04T17:23:29Z",
+    "kind": "perihelion",
+    "distanceKm": 147100006.5
+  },
+  {
+    "tt": "1990-07-04T05:04:59Z",
+    "kind": "aphelion",
+    "distanceKm": 152088985.6
+  },
+  {
+    "tt": "1991-01-03T03:00:03Z",
+    "kind": "perihelion",
+    "distanceKm": 147096723.5
+  },
+  {
+    "tt": "1991-07-06T15:27:23Z",
+    "kind": "aphelion",
+    "distanceKm": 152096568.4
+  },
+  {
+    "tt": "1992-01-03T15:03:20Z",
+    "kind": "perihelion",
+    "distanceKm": 147103172.4
+  },
+  {
+    "tt": "1992-07-03T12:07:57Z",
+    "kind": "aphelion",
+    "distanceKm": 152102140.5
+  },
+  {
+    "tt": "1993-01-04T03:04:42Z",
+    "kind": "perihelion",
+    "distanceKm": 147096987.8
+  },
+  {
+    "tt": "1993-07-04T22:21:47Z",
+    "kind": "aphelion",
+    "distanceKm": 152091119.1
+  },
+  {
+    "tt": "1994-01-02T05:55:09Z",
+    "kind": "perihelion",
+    "distanceKm": 147099779.7
+  },
+  {
+    "tt": "1994-07-05T19:17:44Z",
+    "kind": "aphelion",
+    "distanceKm": 152099747.4
+  },
+  {
+    "tt": "1995-01-04T11:06:20Z",
+    "kind": "perihelion",
+    "distanceKm": 147099937.3
+  },
+  {
+    "tt": "1995-07-04T02:17:43Z",
+    "kind": "aphelion",
+    "distanceKm": 152102411
+  },
+  {
+    "tt": "1996-01-04T07:25:52Z",
+    "kind": "perihelion",
+    "distanceKm": 147088038.2
+  },
+  {
+    "tt": "1996-07-05T19:00:52Z",
+    "kind": "aphelion",
+    "distanceKm": 152098746.7
+  },
+  {
+    "tt": "1997-01-01T23:17:04Z",
+    "kind": "perihelion",
+    "distanceKm": 147094710.5
+  },
+  {
+    "tt": "1997-07-04T19:20:23Z",
+    "kind": "aphelion",
+    "distanceKm": 152104173.2
+  },
+  {
+    "tt": "1998-01-04T21:16:01Z",
+    "kind": "perihelion",
+    "distanceKm": 147099553
+  },
+  {
+    "tt": "1998-07-03T23:51:15Z",
+    "kind": "aphelion",
+    "distanceKm": 152095605.8
+  },
+  {
+    "tt": "1999-01-03T13:01:11Z",
+    "kind": "perihelion",
+    "distanceKm": 147096730.4
+  },
+  {
+    "tt": "1999-07-06T22:51:47Z",
+    "kind": "aphelion",
+    "distanceKm": 152098840.3
+  },
+  {
+    "tt": "2000-01-03T05:18:43Z",
+    "kind": "perihelion",
+    "distanceKm": 147102790.3
+  },
+  {
+    "tt": "2000-07-03T23:49:57Z",
+    "kind": "aphelion",
+    "distanceKm": 152102302.2
+  },
+  {
+    "tt": "2001-01-04T08:53:18Z",
+    "kind": "perihelion",
+    "distanceKm": 147097496.1
+  },
+  {
+    "tt": "2001-07-04T13:38:11Z",
+    "kind": "aphelion",
+    "distanceKm": 152087572.3
+  },
+  {
+    "tt": "2002-01-02T14:09:50Z",
+    "kind": "perihelion",
+    "distanceKm": 147098057.8
+  },
+  {
+    "tt": "2002-07-06T03:47:50Z",
+    "kind": "aphelion",
+    "distanceKm": 152094390.3
+  },
+  {
+    "tt": "2003-01-04T05:02:47Z",
+    "kind": "perihelion",
+    "distanceKm": 147102635.2
+  },
+  {
+    "tt": "2003-07-04T05:40:42Z",
+    "kind": "aphelion",
+    "distanceKm": 152100378.3
+  },
+  {
+    "tt": "2004-01-04T17:43:00Z",
+    "kind": "perihelion",
+    "distanceKm": 147094325.8
+  },
+  {
+    "tt": "2004-07-05T10:54:45Z",
+    "kind": "aphelion",
+    "distanceKm": 152095209.4
+  },
+  {
+    "tt": "2005-01-02T00:36:20Z",
+    "kind": "perihelion",
+    "distanceKm": 147099110.9
+  },
+  {
+    "tt": "2005-07-05T04:58:55Z",
+    "kind": "aphelion",
+    "distanceKm": 152102378.3
+  },
+  {
+    "tt": "2006-01-04T15:30:42Z",
+    "kind": "perihelion",
+    "distanceKm": 147103622.2
+  },
+  {
+    "tt": "2006-07-03T23:11:04Z",
+    "kind": "aphelion",
+    "distanceKm": 152095745.3
+  },
+  {
+    "tt": "2007-01-03T19:44:03Z",
+    "kind": "perihelion",
+    "distanceKm": 147093629.7
+  },
+  {
+    "tt": "2007-07-06T23:53:38Z",
+    "kind": "aphelion",
+    "distanceKm": 152097044.7
+  },
+  {
+    "tt": "2008-01-02T23:52:11Z",
+    "kind": "perihelion",
+    "distanceKm": 147096602.5
+  },
+  {
+    "tt": "2008-07-04T07:41:59Z",
+    "kind": "aphelion",
+    "distanceKm": 152104160.4
+  },
+  {
+    "tt": "2009-01-04T15:30:44Z",
+    "kind": "perihelion",
+    "distanceKm": 147095552.3
+  },
+  {
+    "tt": "2009-07-04T01:41:23Z",
+    "kind": "aphelion",
+    "distanceKm": 152091131.6
+  },
+  {
+    "tt": "2010-01-03T00:10:21Z",
+    "kind": "perihelion",
+    "distanceKm": 147098040.5
+  },
+  {
+    "tt": "2010-07-06T11:31:03Z",
+    "kind": "aphelion",
+    "distanceKm": 152096448
+  },
+  {
+    "tt": "2011-01-03T18:33:05Z",
+    "kind": "perihelion",
+    "distanceKm": 147105760.6
+  },
+  {
+    "tt": "2011-07-04T14:55:04Z",
+    "kind": "aphelion",
+    "distanceKm": 152102196.7
+  },
+  {
+    "tt": "2012-01-05T00:32:56Z",
+    "kind": "perihelion",
+    "distanceKm": 147097206.8
+  },
+  {
+    "tt": "2012-07-05T03:33:21Z",
+    "kind": "aphelion",
+    "distanceKm": 152092423.9
+  },
+  {
+    "tt": "2013-01-02T04:38:42Z",
+    "kind": "perihelion",
+    "distanceKm": 147098161.2
+  },
+  {
+    "tt": "2013-07-05T14:45:30Z",
+    "kind": "aphelion",
+    "distanceKm": 152097426.3
+  },
+  {
+    "tt": "2014-01-04T11:59:40Z",
+    "kind": "perihelion",
+    "distanceKm": 147104780.1
+  },
+  {
+    "tt": "2014-07-04T00:14:34Z",
+    "kind": "aphelion",
+    "distanceKm": 152093406.9
+  },
+  {
+    "tt": "2015-01-04T06:37:17Z",
+    "kind": "perihelion",
+    "distanceKm": 147096203.9
+  },
+  {
+    "tt": "2015-07-06T19:41:29Z",
+    "kind": "aphelion",
+    "distanceKm": 152093480.6
+  },
+  {
+    "tt": "2016-01-02T22:49:53Z",
+    "kind": "perihelion",
+    "distanceKm": 147100175.8
+  },
+  {
+    "tt": "2016-07-04T16:25:20Z",
+    "kind": "aphelion",
+    "distanceKm": 152103775.5
+  },
+  {
+    "tt": "2017-01-04T14:18:57Z",
+    "kind": "perihelion",
+    "distanceKm": 147100997.9
+  },
+  {
+    "tt": "2017-07-03T20:12:31Z",
+    "kind": "aphelion",
+    "distanceKm": 152092504.1
+  },
+  {
+    "tt": "2018-01-03T05:35:52Z",
+    "kind": "perihelion",
+    "distanceKm": 147097232.8
+  },
+  {
+    "tt": "2018-07-06T16:47:53Z",
+    "kind": "aphelion",
+    "distanceKm": 152095565.6
+  },
+  {
+    "tt": "2019-01-03T05:21:09Z",
+    "kind": "perihelion",
+    "distanceKm": 147099760.5
+  },
+  {
+    "tt": "2019-07-04T22:11:57Z",
+    "kind": "aphelion",
+    "distanceKm": 152104285.1
+  },
+  {
+    "tt": "2020-01-05T07:49:03Z",
+    "kind": "perihelion",
+    "distanceKm": 147091143.6
+  },
+  {
+    "tt": "2020-07-04T11:35:53Z",
+    "kind": "aphelion",
+    "distanceKm": 152095295.3
+  },
+  {
+    "tt": "2021-01-02T13:51:44Z",
+    "kind": "perihelion",
+    "distanceKm": 147093162.6
+  },
+  {
+    "tt": "2021-07-05T22:28:33Z",
+    "kind": "aphelion",
+    "distanceKm": 152100527
+  },
+  {
+    "tt": "2022-01-04T06:55:46Z",
+    "kind": "perihelion",
+    "distanceKm": 147105052.5
+  },
+  {
+    "tt": "2022-07-04T07:11:53Z",
+    "kind": "aphelion",
+    "distanceKm": 152098455.1
+  },
+  {
+    "tt": "2023-01-04T16:18:36Z",
+    "kind": "perihelion",
+    "distanceKm": 147098924.7
+  },
+  {
+    "tt": "2023-07-06T20:07:46Z",
+    "kind": "aphelion",
+    "distanceKm": 152093250.6
+  },
+  {
+    "tt": "2024-01-03T00:39:45Z",
+    "kind": "perihelion",
+    "distanceKm": 147100632.5
+  },
+  {
+    "tt": "2024-07-05T05:07:11Z",
+    "kind": "aphelion",
+    "distanceKm": 152099968.3
+  },
+  {
+    "tt": "2025-01-04T13:29:13Z",
+    "kind": "perihelion",
+    "distanceKm": 147103686.3
+  },
+  {
+    "tt": "2025-07-03T19:55:52Z",
+    "kind": "aphelion",
+    "distanceKm": 152087737.6
+  },
+  {
+    "tt": "2026-01-03T17:16:47Z",
+    "kind": "perihelion",
+    "distanceKm": 147099894
+  },
+  {
+    "tt": "2026-07-06T17:31:46Z",
+    "kind": "aphelion",
+    "distanceKm": 152087774.3
+  },
+  {
+    "tt": "2027-01-03T02:33:53Z",
+    "kind": "perihelion",
+    "distanceKm": 147104592.3
+  },
+  {
+    "tt": "2027-07-05T05:06:58Z",
+    "kind": "aphelion",
+    "distanceKm": 152100481.2
+  },
+  {
+    "tt": "2028-01-05T12:29:27Z",
+    "kind": "perihelion",
+    "distanceKm": 147100687
+  },
+  {
+    "tt": "2028-07-03T22:19:15Z",
+    "kind": "aphelion",
+    "distanceKm": 152093128.6
+  },
+  {
+    "tt": "2029-01-02T18:14:42Z",
+    "kind": "perihelion",
+    "distanceKm": 147098349.5
+  },
+  {
+    "tt": "2029-07-06T05:13:00Z",
+    "kind": "aphelion",
+    "distanceKm": 152098057.3
+  },
+  {
+    "tt": "2030-01-03T10:13:41Z",
+    "kind": "perihelion",
+    "distanceKm": 147105837.5
+  },
+  {
+    "tt": "2030-07-04T12:58:52Z",
+    "kind": "aphelion",
+    "distanceKm": 152099543.5
+  },
+  {
+    "tt": "2031-01-04T20:49:00Z",
+    "kind": "perihelion",
+    "distanceKm": 147094562.2
+  },
+  {
+    "tt": "2031-07-06T07:11:13Z",
+    "kind": "aphelion",
+    "distanceKm": 152094386
+  },
+  {
+    "tt": "2032-01-03T05:12:30Z",
+    "kind": "perihelion",
+    "distanceKm": 147091640.9
+  },
+  {
+    "tt": "2032-07-05T11:54:45Z",
+    "kind": "aphelion",
+    "distanceKm": 152103780.9
+  },
+  {
+    "tt": "2033-01-04T11:52:29Z",
+    "kind": "perihelion",
+    "distanceKm": 147099429.1
+  },
+  {
+    "tt": "2033-07-03T20:53:08Z",
+    "kind": "aphelion",
+    "distanceKm": 152095199.9
+  },
+  {
+    "tt": "2034-01-04T04:48:07Z",
+    "kind": "perihelion",
+    "distanceKm": 147097988.8
+  },
+  {
+    "tt": "2034-07-06T18:50:22Z",
+    "kind": "aphelion",
+    "distanceKm": 152091715.1
+  },
+  {
+    "tt": "2035-01-03T00:55:25Z",
+    "kind": "perihelion",
+    "distanceKm": 147103317.7
+  },
+  {
+    "tt": "2035-07-05T18:22:51Z",
+    "kind": "aphelion",
+    "distanceKm": 152102234.3
+  },
+  {
+    "tt": "2036-01-05T14:18:15Z",
+    "kind": "perihelion",
+    "distanceKm": 147102609
+  },
+  {
+    "tt": "2036-07-03T21:18:42Z",
+    "kind": "aphelion",
+    "distanceKm": 152090661.5
+  },
+  {
+    "tt": "2037-01-03T04:01:41Z",
+    "kind": "perihelion",
+    "distanceKm": 147097926.3
+  },
+  {
+    "tt": "2037-07-06T12:06:36Z",
+    "kind": "aphelion",
+    "distanceKm": 152090940.9
+  },
+  {
+    "tt": "2038-01-03T05:02:39Z",
+    "kind": "perihelion",
+    "distanceKm": 147107797.4
+  },
+  {
+    "tt": "2038-07-04T19:47:15Z",
+    "kind": "aphelion",
+    "distanceKm": 152094789.8
+  },
+  {
+    "tt": "2039-01-05T06:42:45Z",
+    "kind": "perihelion",
+    "distanceKm": 147101271.2
+  },
+  {
+    "tt": "2039-07-05T13:26:27Z",
+    "kind": "aphelion",
+    "distanceKm": 152089994
+  },
+  {
+    "tt": "2040-01-03T11:33:58Z",
+    "kind": "perihelion",
+    "distanceKm": 147098636.3
+  },
+  {
+    "tt": "2040-07-05T19:02:53Z",
+    "kind": "aphelion",
+    "distanceKm": 152100211.7
+  },
+  {
+    "tt": "2041-01-03T21:53:10Z",
+    "kind": "perihelion",
+    "distanceKm": 147106632.9
+  },
+  {
+    "tt": "2041-07-04T01:39:43Z",
+    "kind": "aphelion",
+    "distanceKm": 152094458.7
+  },
+  {
+    "tt": "2042-01-04T09:07:56Z",
+    "kind": "perihelion",
+    "distanceKm": 147099802.6
+  },
+  {
+    "tt": "2042-07-06T13:11:05Z",
+    "kind": "aphelion",
+    "distanceKm": 152089482.1
+  },
+  {
+    "tt": "2043-01-02T22:16:43Z",
+    "kind": "perihelion",
+    "distanceKm": 147097821.3
+  },
+  {
+    "tt": "2043-07-06T02:25:53Z",
+    "kind": "aphelion",
+    "distanceKm": 152102759.5
+  },
+  {
+    "tt": "2044-01-05T12:53:25Z",
+    "kind": "perihelion",
+    "distanceKm": 147098033.8
+  },
+  {
+    "tt": "2044-07-03T15:25:39Z",
+    "kind": "aphelion",
+    "distanceKm": 152095554.7
+  },
+  {
+    "tt": "2045-01-03T14:57:36Z",
+    "kind": "perihelion",
+    "distanceKm": 147094400.8
+  },
+  {
+    "tt": "2045-07-06T12:52:05Z",
+    "kind": "aphelion",
+    "distanceKm": 152094483.7
+  },
+  {
+    "tt": "2046-01-03T00:58:57Z",
+    "kind": "perihelion",
+    "distanceKm": 147106326.1
+  },
+  {
+    "tt": "2046-07-05T06:07:30Z",
+    "kind": "aphelion",
+    "distanceKm": 152100126.8
+  },
+  {
+    "tt": "2047-01-05T11:45:39Z",
+    "kind": "perihelion",
+    "distanceKm": 147102816.8
+  },
+  {
+    "tt": "2047-07-05T06:33:36Z",
+    "kind": "aphelion",
+    "distanceKm": 152092086.4
+  },
+  {
+    "tt": "2048-01-03T18:06:43Z",
+    "kind": "perihelion",
+    "distanceKm": 147096859.3
+  },
+  {
+    "tt": "2048-07-06T05:08:55Z",
+    "kind": "aphelion",
+    "distanceKm": 152097225.2
+  },
+  {
+    "tt": "2049-01-03T10:28:23Z",
+    "kind": "perihelion",
+    "distanceKm": 147104705.1
+  },
+  {
+    "tt": "2049-07-04T09:07:07Z",
+    "kind": "aphelion",
+    "distanceKm": 152091992.1
+  },
+  {
+    "tt": "2050-01-04T19:36:16Z",
+    "kind": "perihelion",
+    "distanceKm": 147100490.5
+  },
+  {
+    "tt": "2050-07-06T01:58:35Z",
+    "kind": "aphelion",
+    "distanceKm": 152085454
+  },
+  {
+    "tt": "2051-01-03T05:33:03Z",
+    "kind": "perihelion",
+    "distanceKm": 147100330
+  },
+  {
+    "tt": "2051-07-06T10:25:01Z",
+    "kind": "aphelion",
+    "distanceKm": 152099922.2
+  },
+  {
+    "tt": "2052-01-05T09:19:41Z",
+    "kind": "perihelion",
+    "distanceKm": 147104972.5
+  },
+  {
+    "tt": "2052-07-03T16:39:41Z",
+    "kind": "aphelion",
+    "distanceKm": 152095430.6
+  },
+  {
+    "tt": "2053-01-03T22:19:24Z",
+    "kind": "perihelion",
+    "distanceKm": 147099583.6
+  },
+  {
+    "tt": "2053-07-06T12:31:13Z",
+    "kind": "aphelion",
+    "distanceKm": 152091332.4
+  },
+  {
+    "tt": "2054-01-02T18:00:33Z",
+    "kind": "perihelion",
+    "distanceKm": 147104974.2
+  },
+  {
+    "tt": "2054-07-05T15:42:37Z",
+    "kind": "aphelion",
+    "distanceKm": 152099013.5
+  },
+  {
+    "tt": "2055-01-05T12:25:29Z",
+    "kind": "perihelion",
+    "distanceKm": 147100474.1
+  },
+  {
+    "tt": "2055-07-04T20:53:50Z",
+    "kind": "aphelion",
+    "distanceKm": 152093212.4
+  },
+  {
+    "tt": "2056-01-04T03:45:23Z",
+    "kind": "perihelion",
+    "distanceKm": 147092259.6
+  },
+  {
+    "tt": "2056-07-06T08:55:30Z",
+    "kind": "aphelion",
+    "distanceKm": 152097741.5
+  },
+  {
+    "tt": "2057-01-03T03:12:01Z",
+    "kind": "perihelion",
+    "distanceKm": 147103595.3
+  },
+  {
+    "tt": "2057-07-04T16:42:31Z",
+    "kind": "aphelion",
+    "distanceKm": 152096291.1
+  },
+  {
+    "tt": "2058-01-05T04:01:47Z",
+    "kind": "perihelion",
+    "distanceKm": 147103798.7
+  },
+  {
+    "tt": "2058-07-05T15:43:52Z",
+    "kind": "aphelion",
+    "distanceKm": 152087522.1
+  },
+  {
+    "tt": "2059-01-03T10:45:31Z",
+    "kind": "perihelion",
+    "distanceKm": 147101460.3
+  },
+  {
+    "tt": "2059-07-06T21:26:42Z",
+    "kind": "aphelion",
+    "distanceKm": 152098747.5
+  },
+  {
+    "tt": "2060-01-04T22:57:55Z",
+    "kind": "perihelion",
+    "distanceKm": 147106697.9
+  },
+  {
+    "tt": "2060-07-03T23:00:21Z",
+    "kind": "aphelion",
+    "distanceKm": 152092778.8
+  },
+  {
+    "tt": "2061-01-04T07:34:30Z",
+    "kind": "perihelion",
+    "distanceKm": 147099885.2
+  },
+  {
+    "tt": "2061-07-06T07:21:06Z",
+    "kind": "aphelion",
+    "distanceKm": 152085324.8
+  },
+  {
+    "tt": "2062-01-02T21:17:38Z",
+    "kind": "perihelion",
+    "distanceKm": 147105285.9
+  },
+  {
+    "tt": "2062-07-05T23:48:46Z",
+    "kind": "aphelion",
+    "distanceKm": 152095161.6
+  },
+  {
+    "tt": "2063-01-05T13:42:49Z",
+    "kind": "perihelion",
+    "distanceKm": 147106413.4
+  },
+  {
+    "tt": "2063-07-04T15:22:36Z",
+    "kind": "aphelion",
+    "distanceKm": 152092648.7
+  },
+  {
+    "tt": "2064-01-04T11:55:43Z",
+    "kind": "perihelion",
+    "distanceKm": 147097292.3
+  },
+  {
+    "tt": "2064-07-06T10:57:27Z",
+    "kind": "aphelion",
+    "distanceKm": 152095701.8
+  },
+  {
+    "tt": "2065-01-02T15:11:43Z",
+    "kind": "perihelion",
+    "distanceKm": 147105217.7
+  },
+  {
+    "tt": "2065-07-05T01:39:01Z",
+    "kind": "aphelion",
+    "distanceKm": 152096944
+  },
+  {
+    "tt": "2066-01-05T05:47:05Z",
+    "kind": "perihelion",
+    "distanceKm": 147102212.1
+  },
+  {
+    "tt": "2066-07-05T01:44:51Z",
+    "kind": "aphelion",
+    "distanceKm": 152088696.8
+  },
+  {
+    "tt": "2067-01-03T17:06:59Z",
+    "kind": "perihelion",
+    "distanceKm": 147093334.4
+  },
+  {
+    "tt": "2067-07-07T03:14:58Z",
+    "kind": "aphelion",
+    "distanceKm": 152100226
+  },
+  {
+    "tt": "2068-01-04T14:30:43Z",
+    "kind": "perihelion",
+    "distanceKm": 147101151.3
+  },
+  {
+    "tt": "2068-07-04T04:08:16Z",
+    "kind": "aphelion",
+    "distanceKm": 152097894.5
+  },
+  {
+    "tt": "2069-01-04T18:26:41Z",
+    "kind": "perihelion",
+    "distanceKm": 147098416.1
+  },
+  {
+    "tt": "2069-07-05T23:17:06Z",
+    "kind": "aphelion",
+    "distanceKm": 152088942.7
+  },
+  {
+    "tt": "2070-01-03T02:52:12Z",
+    "kind": "perihelion",
+    "distanceKm": 147105562.3
+  },
+  {
+    "tt": "2070-07-06T12:02:45Z",
+    "kind": "aphelion",
+    "distanceKm": 152097301.6
+  },
+  {
+    "tt": "2071-01-05T09:45:54Z",
+    "kind": "perihelion",
+    "distanceKm": 147109986.9
+  },
+  {
+    "tt": "2071-07-04T20:42:08Z",
+    "kind": "aphelion",
+    "distanceKm": 152092085.4
+  },
+  {
+    "tt": "2072-01-04T21:03:49Z",
+    "kind": "perihelion",
+    "distanceKm": 147099151.6
+  },
+  {
+    "tt": "2072-07-06T13:28:08Z",
+    "kind": "aphelion",
+    "distanceKm": 152089032.6
+  },
+  {
+    "tt": "2073-01-02T14:42:59Z",
+    "kind": "perihelion",
+    "distanceKm": 147105901.7
+  },
+  {
+    "tt": "2073-07-05T10:54:28Z",
+    "kind": "aphelion",
+    "distanceKm": 152090733.2
+  },
+  {
+    "tt": "2074-01-05T11:26:37Z",
+    "kind": "perihelion",
+    "distanceKm": 147107651.1
+  },
+  {
+    "tt": "2074-07-04T14:26:36Z",
+    "kind": "aphelion",
+    "distanceKm": 152084756.1
+  },
+  {
+    "tt": "2075-01-04T02:15:24Z",
+    "kind": "perihelion",
+    "distanceKm": 147099444.3
+  },
+  {
+    "tt": "2075-07-07T06:44:28Z",
+    "kind": "aphelion",
+    "distanceKm": 152095933.6
+  },
+  {
+    "tt": "2076-01-03T23:34:51Z",
+    "kind": "perihelion",
+    "distanceKm": 147106914.4
+  },
+  {
+    "tt": "2076-07-04T11:20:41Z",
+    "kind": "aphelion",
+    "distanceKm": 152097999.8
+  },
+  {
+    "tt": "2077-01-04T20:54:17Z",
+    "kind": "perihelion",
+    "distanceKm": 147102072.6
+  },
+  {
+    "tt": "2077-07-05T10:11:41Z",
+    "kind": "aphelion",
+    "distanceKm": 152088595.8
+  },
+  {
+    "tt": "2078-01-03T04:24:55Z",
+    "kind": "perihelion",
+    "distanceKm": 147100349.3
+  },
+  {
+    "tt": "2078-07-06T19:40:44Z",
+    "kind": "aphelion",
+    "distanceKm": 152098040.4
+  },
+  {
+    "tt": "2079-01-05T00:16:18Z",
+    "kind": "perihelion",
+    "distanceKm": 147102988
+  },
+  {
+    "tt": "2079-07-04T21:27:56Z",
+    "kind": "aphelion",
+    "distanceKm": 152097171.1
+  },
+  {
+    "tt": "2080-01-05T07:56:44Z",
+    "kind": "perihelion",
+    "distanceKm": 147092910
+  },
+  {
+    "tt": "2080-07-06T06:42:21Z",
+    "kind": "aphelion",
+    "distanceKm": 152093079.3
+  },
+  {
+    "tt": "2081-01-02T18:58:11Z",
+    "kind": "perihelion",
+    "distanceKm": 147101440.6
+  },
+  {
+    "tt": "2081-07-05T21:27:47Z",
+    "kind": "aphelion",
+    "distanceKm": 152096415
+  },
+  {
+    "tt": "2082-01-05T13:53:14Z",
+    "kind": "perihelion",
+    "distanceKm": 147108912.1
+  },
+  {
+    "tt": "2082-07-04T16:23:42Z",
+    "kind": "aphelion",
+    "distanceKm": 152089207.6
+  },
+  {
+    "tt": "2083-01-04T11:29:22Z",
+    "kind": "perihelion",
+    "distanceKm": 147100112.6
+  },
+  {
+    "tt": "2083-07-07T15:15:26Z",
+    "kind": "aphelion",
+    "distanceKm": 152093393.6
+  },
+  {
+    "tt": "2084-01-03T16:51:12Z",
+    "kind": "perihelion",
+    "distanceKm": 147105963.1
+  },
+  {
+    "tt": "2084-07-04T22:44:42Z",
+    "kind": "aphelion",
+    "distanceKm": 152093883.7
+  },
+  {
+    "tt": "2085-01-05T04:34:42Z",
+    "kind": "perihelion",
+    "distanceKm": 147104513.7
+  },
+  {
+    "tt": "2085-07-04T21:36:10Z",
+    "kind": "aphelion",
+    "distanceKm": 152083060
+  },
+  {
+    "tt": "2086-01-03T15:23:37Z",
+    "kind": "perihelion",
+    "distanceKm": 147103453.5
+  },
+  {
+    "tt": "2086-07-07T01:41:17Z",
+    "kind": "aphelion",
+    "distanceKm": 152092083.6
+  },
+  {
+    "tt": "2087-01-04T16:40:04Z",
+    "kind": "perihelion",
+    "distanceKm": 147110805.1
+  },
+  {
+    "tt": "2087-07-05T02:07:26Z",
+    "kind": "aphelion",
+    "distanceKm": 152095083.9
+  },
+  {
+    "tt": "2088-01-05T15:01:16Z",
+    "kind": "perihelion",
+    "distanceKm": 147101669.1
+  },
+  {
+    "tt": "2088-07-05T22:12:52Z",
+    "kind": "aphelion",
+    "distanceKm": 152089299.6
+  },
+  {
+    "tt": "2089-01-02T17:03:14Z",
+    "kind": "perihelion",
+    "distanceKm": 147104474.1
+  },
+  {
+    "tt": "2089-07-06T07:17:05Z",
+    "kind": "aphelion",
+    "distanceKm": 152093639.5
+  },
+  {
+    "tt": "2090-01-05T04:46:38Z",
+    "kind": "perihelion",
+    "distanceKm": 147109125.5
+  },
+  {
+    "tt": "2090-07-04T15:10:29Z",
+    "kind": "aphelion",
+    "distanceKm": 152089445.9
+  },
+  {
+    "tt": "2091-01-04T19:24:10Z",
+    "kind": "perihelion",
+    "distanceKm": 147094775.9
+  },
+  {
+    "tt": "2091-07-07T12:56:35Z",
+    "kind": "aphelion",
+    "distanceKm": 152093671.1
+  },
+  {
+    "tt": "2092-01-03T15:31:27Z",
+    "kind": "perihelion",
+    "distanceKm": 147100400.9
+  },
+  {
+    "tt": "2092-07-05T05:59:01Z",
+    "kind": "aphelion",
+    "distanceKm": 152098358.9
+  },
+  {
+    "tt": "2093-01-05T10:18:23Z",
+    "kind": "perihelion",
+    "distanceKm": 147104143.1
+  },
+  {
+    "tt": "2093-07-04T13:22:48Z",
+    "kind": "aphelion",
+    "distanceKm": 152089124.7
+  },
+  {
+    "tt": "2094-01-04T00:18:49Z",
+    "kind": "perihelion",
+    "distanceKm": 147102738.2
+  },
+  {
+    "tt": "2094-07-07T10:09:18Z",
+    "kind": "aphelion",
+    "distanceKm": 152094377
+  },
+  {
+    "tt": "2095-01-04T03:58:15Z",
+    "kind": "perihelion",
+    "distanceKm": 147110239.7
+  },
+  {
+    "tt": "2095-07-05T13:11:12Z",
+    "kind": "aphelion",
+    "distanceKm": 152095773.4
+  },
+  {
+    "tt": "2096-01-05T21:58:18Z",
+    "kind": "perihelion",
+    "distanceKm": 147100759.7
+  },
+  {
+    "tt": "2096-07-05T13:40:55Z",
+    "kind": "aphelion",
+    "distanceKm": 152085809.1
+  },
+  {
+    "tt": "2097-01-03T00:53:54Z",
+    "kind": "perihelion",
+    "distanceKm": 147102522
+  },
+  {
+    "tt": "2097-07-06T16:05:40Z",
+    "kind": "aphelion",
+    "distanceKm": 152089095.8
+  },
+  {
+    "tt": "2098-01-05T02:35:46Z",
+    "kind": "perihelion",
+    "distanceKm": 147112547.2
+  },
+  {
+    "tt": "2098-07-04T16:44:56Z",
+    "kind": "aphelion",
+    "distanceKm": 152087658.5
+  },
+  {
+    "tt": "2099-01-05T06:20:10Z",
+    "kind": "perihelion",
+    "distanceKm": 147100804
+  },
+  {
+    "tt": "2099-07-07T08:10:00Z",
+    "kind": "aphelion",
+    "distanceKm": 152090422.7
+  },
+  {
+    "tt": "2100-01-03T13:56:08Z",
+    "kind": "perihelion",
+    "distanceKm": 147105539.3
+  },
+  {
+    "tt": "2100-07-06T16:00:32Z",
+    "kind": "aphelion",
+    "distanceKm": 152096564.1
+  }
+]

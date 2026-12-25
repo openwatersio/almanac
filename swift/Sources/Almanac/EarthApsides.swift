@@ -1,5 +1,6 @@
 // SearchPlanetApsis (Earth), pinned Astronomy Engine 865d3da7d8112bbc7911238052c6af4aaf877181.
 // Central difference in UT, orbital-period/6 brackets; fixed J2000 grid gives window-independent roots.
+// The distance comes from the complete VSOP87B radius series, not upstream's shortened one.
 import Foundation
 
 /// Closest approach or farthest remove of the Earth from the Sun's centre.
@@ -7,6 +8,16 @@ public enum EarthApsisKind: String, Sendable { case perihelion, aphelion }
 
 /// A terrestrial perihelion or aphelion, with the Sun–Earth centre distance there.
 public struct EarthApsis: Sendable { public let time: Date; public let kind: EarthApsisKind; public let distanceKm: Double }
+
+/**
+ * UPSTREAM: `HelioDistance(Body.Earth)`, in AU, over the complete radius
+ * series. Near an apsis the distance changes by only a few kilometers in two
+ * hours, so the terms upstream's shortened series drops move the zero of the
+ * radial velocity by up to two hours.
+ */
+private func earthHelioDistance(_ tt: Double) -> Double {
+    vsopFormula(vsopEarthRadius, tt / 365250, false)
+}
 
 /// UPSTREAM: the central-difference half-width `dt` inside `SearchPlanetApsis`.
 private let slopeDtDays = 0.001
