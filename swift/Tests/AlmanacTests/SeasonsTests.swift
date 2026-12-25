@@ -13,12 +13,44 @@ final class SeasonsTests: XCTestCase {
     // Same quarantine as the moon phases: a season is a TT event reported in UT.
     static let deltaTQuarantineAfterYear = 2050
     static let deltaTMeanBoundSec = 120.0
-    // USNO rounds to the minute, 30 s on its own, and the truncated VSOP87 Earth
-    // series sits about 1.5 arcseconds, 35 s of solar motion, off the full theory
-    // (see typescript/test/seasons.test.ts). Measured worst through 2050: 79 s.
-    static let seasonTolSec = 90.0
+    // USNO rounds to the minute, 30 s on its own, and the search is within 15 s
+    // of Horizons. Measured worst through 2050: 35.5 s.
+    static let seasonTolSec = 45.0
 
-    func testUsnoSeasonsThrough2050Within90s() throws {
+    struct HorizonsRow: Decodable { let kind: String; let tt: String }
+    func testAllHorizonsSeasonsWithin15sOfTT() throws {
+        let url = fixturesURL().appendingPathComponent("seasons").appendingPathComponent("horizons-seasons.json")
+        let horizons = try JSONDecoder().decode([HorizonsRow].self, from: Data(contentsOf: url))
+        let found = try seasons(from: utc("1950-01-01T00:00:00Z"), to: utc("2101-01-01T00:00:00Z"))
+        XCTAssertEqual(found.count, 604)
+        XCTAssertEqual(found.count, horizons.count)
+        for (mine, row) in zip(found, horizons) {
+            XCTAssertEqual(mine.kind.rawValue, row.kind, "kind @ \(row.tt)")
+            let tt = utc("2000-01-01T12:00:00Z").addingTimeInterval(ttDaysFromUt(utDays(mine.time)) * 86400)
+            XCTAssertLessThan(abs(tt.timeIntervalSince(utc(row.tt))), 15, "\(row.kind) @ \(row.tt)")
+        }
+    }
+
+    func testEarthLongitudeTableIsAPrefixOfThePinnedSeries() throws {
+        let text = try String(contentsOf: fixturesURL().appendingPathComponent("raw/vsop87/VSOP87B.ear"), encoding: .utf8)
+        var series: [[[Double]]] = []
+        var longitude = false
+        for line in text.split(separator: "\n") {
+            if line.contains("VSOP87 VERSION") {
+                longitude = line.contains("VARIABLE 1 (LBR)")
+                if longitude { series.append([]) }
+                continue
+            }
+            guard longitude else { continue }
+            let fields = line.split(separator: " ").suffix(3).compactMap { Double($0) }
+            XCTAssertEqual(fields.count, 3, String(line))
+            series[series.count - 1].append(fields)
+        }
+        XCTAssertEqual(vsopEarthLongitude.map { $0.count }, [160, 14, 3])
+        for (k, kept) in vsopEarthLongitude.enumerated() { XCTAssertEqual(kept, Array(series[k].prefix(kept.count)), "power \(k)") }
+    }
+
+    func testUsnoSeasonsThrough2050Within45s() throws {
         let expected = Self.rows.filter { Self.year($0) <= Self.deltaTQuarantineAfterYear }
         let found = try seasons(from: utc("1950-01-01T00:00:00Z"), to: utc("2051-01-01T00:00:00Z"))
         XCTAssertEqual(found.count, expected.count)

@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { SITES as STAR_SITES, DATES as STAR_DATES, TIME as STAR_TIME, STAR_IDS } from "./refresh-stars.mjs";
 import { SOLAR_CASES, solarName, SEASON_YEARS, seasonsName } from "./refresh-usno.mjs";
 import { PATHS as SEPATH_PATHS, pathName as sepathName } from "./refresh-sepath.mjs";
-import { airlessEventGrid, earthApsisDecades, EARTH_APSIS_HOURS } from "./refresh-horizons.mjs";
+import { airlessEventGrid, earthApsisDecades, EARTH_APSIS_HOURS, seasonBatches, SEASON_HOURS } from "./refresh-horizons.mjs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
@@ -982,6 +982,63 @@ function deriveUsnoSeasons(usno) {
   };
 }
 
+// Horizons quantity 31 is the Sun's apparent ecliptic longitude and latitude of
+// date from the Earth's center, with light time, aberration and nutation: the
+// longitude the season search roots. Over an hour it departs from a straight
+// line by well under a milliarcsecond, so the hourly rows bracket each season
+// to a fraction of a second.
+function deriveHorizonsSeasons(dates, urls) {
+  const batches = seasonBatches();
+  const names = [...batches.keys()];
+  const targets = { marchEquinox: 0, juneSolstice: 90, septemberEquinox: 180, decemberSolstice: 270 };
+  const seasons = [];
+  for (const [name, events] of batches) {
+    const text = raw(name);
+    assert.match(text, /Target body name: Sun \(10\)/, `${name}: target is not the Sun`);
+    assert.match(text, /Center body name: Earth \(399\)/, `${name}: not Earth-centered`);
+    assert.match(text, /Center-site name: GEOCENTRIC/, `${name}: not geocentric`);
+    assert.match(text, /Date__\(TT\)__.*ObsEcLon,\s+ObsEcLat,/, `${name}: wrong observer columns or time scale`);
+    const parsed = parseRawRows(text);
+    assert.equal(parsed.length, events.length * SEASON_HOURS.length, `${name}: unexpected row count`);
+    for (const [i, event] of events.entries()) {
+      const rows = SEASON_HOURS.map((hour, j) => {
+        const { time, nums } = parsed[i * SEASON_HOURS.length + j];
+        assert.equal(Date.parse(time), event.hourMs + hour * 3600000, `${name}: unexpected TT at ${time}`);
+        assert.equal(nums.length, 2, `${name}: unexpected numeric columns at ${time}`);
+        assert.ok(nums[0] >= 0 && nums[0] < 360 && Math.abs(nums[1]) < 0.001, `${name}: implausible longitude or latitude at ${time}`);
+        // Degrees past the season's longitude, in (-180, 180].
+        const past = ((nums[0] - targets[event.kind] + 540) % 360) - 180;
+        return { ms: Date.parse(time), past };
+      });
+      const crossings = [];
+      for (let j = 1; j < rows.length; j++) {
+        const a = rows[j - 1], b = rows[j];
+        if (!(a.past < 0 && b.past >= 0)) continue;
+        crossings.push(new Date(Math.round(a.ms - a.past / (b.past - a.past) * 3600000)).toISOString().replace(/\.\d+Z$/, "Z"));
+      }
+      const usnoUtc = new Date(event.usnoMs).toISOString().replace(".000Z", "Z");
+      assert.equal(crossings.length, 1, `${name}: ${crossings.length} crossings around USNO's ${usnoUtc}`);
+      // TT leads UT by Delta-T, 29 seconds in 1950 and under four minutes by 2100.
+      const leadMinutes = (Date.parse(crossings[0]) - event.usnoMs) / 60000;
+      assert.ok(leadMinutes > -1 && leadMinutes < 5, `${name}: Horizons TT is ${leadMinutes} minutes from USNO's UT at ${usnoUtc}`);
+      seasons.push({ kind: event.kind, tt: crossings[0] });
+    }
+  }
+  assert.equal(seasons.length, 4 * SEASON_YEARS.length, "horizons seasons: unexpected row count");
+  for (let i = 1; i < seasons.length; i++) assert.ok(seasons[i].tt > seasons[i - 1].tt, `horizons seasons: out of order at ${seasons[i].tt}`);
+  return {
+    "seasons/horizons-seasons.json": json(seasons),
+    "seasons/horizons-meta.json": json({
+      source: "JPL Horizons API, quantity 31 (apparent ecliptic longitude and latitude of date) of the Sun from the Earth's center, at four TT hours around each season",
+      sourceVersion: sourceVersion(raw(names[0])),
+      requests: withDates(names, urls, dates),
+      timeScale: "TT",
+      toleranceSeconds: 15,
+      note: "Season instants are the linear interpolation of the hourly longitude through 0, 90, 180 and 270 degrees, to the second, labeled in TT so no Delta-T projection enters the comparison. The sample hours are chosen from the USNO rows.",
+    }),
+  };
+}
+
 function deriveAltaz(dates, requests) {
   function altazFile(name, expectExact) {
     const rows = parseRawRows(raw(name))
@@ -1444,6 +1501,7 @@ function main() {
     ...deriveEquationOfTime(horizons.dates, horizons.urls),
     ...deriveMoonApsides(horizons.dates, horizons.urls),
     ...deriveUsnoSeasons(usno),
+    ...deriveHorizonsSeasons(horizons.dates, horizons.urls),
     ...deriveEarthApsides(horizons.dates, horizons.urls, usno),
     ...deriveEspenak(espenak.retrieved, espenak.requests),
     ...deriveSolar(usno, espenak, sepath),

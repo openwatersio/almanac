@@ -2,23 +2,8 @@
 // Uranus/Neptune: prefixes of generate/vsop/VSOP87B.{ura,nep} at the same commit; see docs/CONTRACT.md for truncation.
 import { type Planet } from './types.js';
 import { type VsopFormula } from './sun.js';
-import { earthHelioVector, vsopRotate, vsopSphereToRect } from './sun.js';
-import { C_AUDAY, PI2, type Vec3 } from './nutation.js';
-
-// VsopFormula / CalcVsop: pinned astronomy.ts#L3191 / #L3255.
-export function vsopFormula(formula: VsopFormula, t: number, clampAngle: boolean): number {
-    let tpower = 1, coord = 0;
-    for (const series of formula) {
-        let sum = 0;
-        for (const [ampl, phas, freq] of series)
-            sum += ampl * Math.cos(phas + (t * freq));
-        let incr = tpower * sum;
-        if (clampAngle) incr %= PI2;
-        coord += incr;
-        tpower *= t;
-    }
-    return coord;
-}
+import { earthHelioVector, vsopFormula, vsopRotate, vsopSphereToRect } from './sun.js';
+import { C_AUDAY, type Vec3 } from './nutation.js';
 
 /** INTERNAL: geometric Sun-centered vector in AU, J2000 mean equator. */
 export function planetHelioVector(planet: Planet, tt: number): Vec3 {

@@ -212,6 +212,13 @@ internal fun earthHelioVector(tt: Double): Vec3 {
     return vsopRotate(eclip)
 }
 
+// earthHelioVector with the longitude from the longer VSOP87B prefix in EarthLongitude.kt. The season
+// search roots the Sun's longitude, where the shortened series' 2.4 arcseconds are a minute of the Sun's motion.
+internal fun earthHelioVectorForSeasons(tt: Double): Vec3 {
+    val t = tt / DAYS_PER_MILLENNIUM
+    return vsopRotate(vsopSphereToRect(vsopFormula(VSOP_EARTH_LONGITUDE, t, true), earthLat(t), earthRad(t)))
+}
+
 // VsopDeriv loops over the table rather than unrolling: https://github.com/cosinekitty/astronomy/blob/865d3da7d8112bbc7911238052c6af4aaf877181/source/js/astronomy.ts#L3207
 private fun vsopDeriv(formula: Array<Array<DoubleArray>>, t: Double): Double {
     var tpower = 1.0   // t^s
@@ -292,12 +299,14 @@ private fun computeEarthHelioState(tt: Double): HelioState {
     return HelioState(vsopRotate(vsopSphereToRect(lon, lat, rad)), vsopRotate(eclipVel))
 }
 
-internal fun sunGeoVectorEqj(tt: Double): Vec3 {
+internal fun sunGeoVectorEqj(tt: Double): Vec3 = sunGeoVectorEqj(tt, ::earthHelioVector)
+
+internal fun sunGeoVectorEqj(tt: Double, earthVector: (Double) -> Vec3): Vec3 {
     var ltime = tt
     var dt = 0.0
     repeat(10) {
 
-        val earth = earthHelioVector(ltime)
+        val earth = earthVector(ltime)
         val pos = Vec3(-earth.x, -earth.y, -earth.z)
         val lt = sqrt(pos.x*pos.x + pos.y*pos.y + pos.z*pos.z) / C_AUDAY
 

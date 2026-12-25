@@ -247,6 +247,16 @@ func earthHelioVector(_ tt: Double) -> Vec3 {
 }
 
 /**
+ * `earthHelioVector` with the longitude from the longer VSOP87B prefix in
+ * `EarthLongitude.swift`. The season search roots the Sun's longitude, where the
+ * shortened series' 2.4 arcseconds are a minute of the Sun's motion.
+ */
+func earthHelioVectorForSeasons(_ tt: Double) -> Vec3 {
+    let t = tt / DAYS_PER_MILLENNIUM
+    return vsopRotate(vsopSphereToRect(vsopFormula(vsopEarthLongitude, t, true), earthLat(t), earthRad(t)))
+}
+
+/**
  * UPSTREAM: `VsopDeriv`, astronomy.ts lines 3207-3227 — the time derivative
  * of a VSOP series, per millennium. It loops over the table rather than
  * unrolling like `earthLon`: only the star path needs it, once per call.
@@ -349,11 +359,16 @@ private func computeEarthHelioState(_ tt: Double) -> HelioState {
  * Returns geocentric position in AU, J2000 mean equator (EQJ).
  */
 func sunGeoVectorEqj(_ tt: Double) -> Vec3 {
+    sunGeoVectorEqj(tt, earthVector: earthHelioVector)
+}
+
+/// `sunGeoVectorEqj` on a given Earth model: the season search passes its longer series.
+func sunGeoVectorEqj(_ tt: Double, earthVector: (Double) -> Vec3) -> Vec3 {
     var ltime = tt
     var dt = 0.0
     for _ in 0..<10 {
         // BodyPosition.Position: (0,0,0) - HelioVector(Earth, ltime).
-        let earth = earthHelioVector(ltime)
+        let earth = earthVector(ltime)
         let pos = Vec3(x: -earth.x, y: -earth.y, z: -earth.z)
         let lt = (pos.x*pos.x + pos.y*pos.y + pos.z*pos.z).squareRoot() / C_AUDAY
 

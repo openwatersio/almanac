@@ -13,7 +13,17 @@ internal class SeasonsTest {
         assertEquals(early.size,found.size)
         for ((i,event) in found.withIndex()) {
             assertEquals(early[i].string("kind"),event.kind.toString())
-            assertTrue(abs(event.time.toEpochMilli()-early[i].instant("utc").toEpochMilli()) < 90000)
+            assertTrue(abs(event.time.toEpochMilli()-early[i].instant("utc").toEpochMilli()) < 45000)
+        }
+        // Horizons seasons are labeled in TT.
+        val horizons = fixture("seasons/horizons-seasons").jsonArray.map { it.obj() }
+        val all = seasons(Instant.ofEpochMilli(SUPPORTED_MIN),Instant.ofEpochMilli(SUPPORTED_MAX))
+        assertEquals(604,all.size)
+        assertEquals(horizons.size,all.size)
+        for ((i,event) in all.withIndex()) {
+            assertEquals(horizons[i].string("kind"),event.kind.toString())
+            val ttMs = Instant.parse("2000-01-01T12:00:00Z").toEpochMilli()+ttDaysFromUt(utDays(event.time))*86400000.0
+            assertTrue(abs(ttMs-horizons[i].instant("tt").toEpochMilli()) < 15000)
         }
         val future = rows.filter { it.string("utc").substring(0,4).toInt() > 2050 }.groupBy { it.string("utc").substring(0,4).toInt() }
         assertEquals(50,future.size)
@@ -25,7 +35,7 @@ internal class SeasonsTest {
                 (e.time.toEpochMilli()-run[i].instant("utc").toEpochMilli())/1000.0
             }
             assertTrue(abs(diffs.average()) < 120)
-            assertTrue(diffs.all { abs(it-diffs.average()) < 90 })
+            assertTrue(diffs.all { abs(it-diffs.average()) < 45 })
         }
     }
 

@@ -15,7 +15,7 @@ import { topoAltAzUnrefracted } from './transforms.js';
 import { sunApparentAtTT } from './positions.js';
 import { DEG2RAD, PrecessDirection, RAD2DEG, Vec3, earthTilt, eclipticToEquatorial, gyration } from './nutation.js';
 import { moonGeoVectorEqj } from './moon.js';
-import { earthHelioVector, sunGeoVectorEqj } from './sun.js';
+import { earthHelioVector, earthHelioVectorForSeasons, sunGeoVectorEqj, sunGeoVectorOn } from './sun.js';
 
 /** Moon illumination at an instant. `phase` is 0 at new moon, 0.5 at full. */
 export interface MoonIllumination { fraction: number; phaseAngleDeg: number; phase: number; waxing: boolean; }
@@ -51,9 +51,11 @@ function eclipticLonOfDateDeg(eqj: Vec3, tt: number): number {
  * INTERNAL: the Sun's apparent geocentric ecliptic longitude of date, [0, 360)
  * — upstream `SunPosition(t).elon` (astronomy.ts ~2738), which `seasons.ts`
  * roots against 0/90/180/270. Aberration is in the vector, nutation in the frame.
+ * The Earth's longitude comes from the longer series, so this is up to 2.4
+ * arcseconds from the longitude the phase search and `sunPosition` use.
  */
 export function sunEclipticLonDeg(tt: number): number {
-    return eclipticLonOfDateDeg(sunGeoVectorEqj(tt), tt);
+    return eclipticLonOfDateDeg(sunGeoVectorOn(tt, earthHelioVectorForSeasons), tt);
 }
 
 /** UPSTREAM: `NormalizeLongitude`, astronomy.ts lines 4735-4739. */

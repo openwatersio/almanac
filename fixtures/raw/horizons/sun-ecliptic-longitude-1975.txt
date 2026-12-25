@@ -1,0 +1,206 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+ Revised: July 31, 2013                  Sun                                 10
+
+ PHYSICAL PROPERTIES (updated 2024-Oct-30):
+  GM, km^3/s^2          = 132712440041.93938  Mass, 10^24 kg        = ~1988410
+  Vol. mean radius, km  = 695700              Volume, 10^12 km^3    = 1412000
+  Solar radius (IAU2015)= 695700 km           Mean density, g/cm^3  = 1.408
+  Radius (photosphere)  = 696500 km           Angular diam at 1 AU  = 1919.3"
+  Photosphere temp., K  = 6600 (bottom)       Photosphere temp., K  = 4400(top)
+  Photospheric depth    = ~500 km             Chromospheric depth   = ~2500 km
+  Flatness, f           = 0.00005             Adopted sid. rot. per.= 25.38 d
+  Surface gravity       =  274.0 m/s^2        Escape speed, km/s    =  617.7
+  Pole (RA,DEC), deg.   = (286.13, 63.87)     Obliquity to ecliptic = 7.25 deg.
+  Solar constant (1 AU) = 1367.6 W/m^2        Luminosity, 10^24 J/s = 382.8
+  Mass-energy conv rate = 4.260 x 10^9 kg/s   Effective temp, K     = 5772
+  Sunspot cycle         = 11.4 yr             Cycle 24 sunspot min. = 2008 A.D.
+
+  Motion relative to nearby stars = apex : R.A.= 271 deg.; DEC.= +30 deg.
+                                    speed: 19.4 km/s (0.0112 au/day)
+  Motion relative to 2.73K BB/CBR = apex : l= 264.7 +- 0.8; b= 48.2 +- 0.5 deg.
+                                    speed: 369 +-11 km/s
+*******************************************************************************
+
+
+*******************************************************************************
+Ephemeris / API_USER Thu Dec 24 23:39:37 2026 Pasadena, USA      / Horizons    
+*******************************************************************************
+Target body name: Sun (10)                        {source: DE441}
+Center body name: Earth (399)                     {source: DE441}
+Center-site name: GEOCENTRIC
+*******************************************************************************
+Start time      : A.D. 1975-Mar-21 04:00:00.0000 TT      
+Stop  time      : A.D. 1979-Dec-22 13:00:00.0000 TT      
+Step-size       : DISCRETE TIME-LIST
+*******************************************************************************
+Target pole/equ : IAU_SUN                         {East-longitude positive}
+Target radii    : 695700.0, 695700.0, 695700.0 km {Equator_a, b, pole_c}       
+Center geodetic : 0.0, 0.0, -6378.137             {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center pole/equ : ITRF93                          {East-longitude positive}
+Center radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}       
+Target primary  : Sun
+Vis. interferer : MOON (R_eq= 1737.400) km        {source: DE441}
+Rel. light bend : Sun                             {source: DE441}
+Rel. lght bnd GM: 1.3271E+11 km^3/s^2                                          
+Atmos refraction: NO (AIRLESS)
+RA format       : DEG
+Time format     : CAL 
+Calendar mode   : Mixed Julian/Gregorian
+EOP file        : eop.261224.p270322                                           
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-DEC-24. PREDICTS-> 2027-MAR-21
+Units conversion: 1 au= 149597870.700 km, c= 299792.458 km/s, 1 day= 86400.0 s 
+Table cut-offs 1: Elevation (-90.0deg=NO ),Airmass (>38.000=NO), Daylight (NO )
+Table cut-offs 2: Solar elongation (  0.0,180.0=NO ),Local Hour Angle( 0.0=NO )
+Table cut-offs 3: RA/DEC angular rate (     0.0=NO )                           
+Table format    : Comma Separated Values (spreadsheet)
+*******************************************************************************
+ Date__(TT)__HR:MN:SC.fff, , ,    ObsEcLon,   ObsEcLat,
+*******************************************************
+$$SOE
+ 1975-Mar-21 04:00:00.000, , , 359.9189930, -0.0001450,
+ 1975-Mar-21 05:00:00.000, , , 359.9603809, -0.0001462,
+ 1975-Mar-21 06:00:00.000, , ,   0.0017676, -0.0001475,
+ 1975-Mar-21 07:00:00.000, , ,   0.0431532, -0.0001487,
+ 1975-Jun-21 23:00:00.000, , ,  89.9422371,  0.0000935,
+ 1975-Jun-22 00:00:00.000, , ,  89.9819804,  0.0000951,
+ 1975-Jun-22 01:00:00.000, , ,  90.0217235,  0.0000966,
+ 1975-Jun-22 02:00:00.000, , ,  90.0614664,  0.0000982,
+ 1975-Sep-23 14:00:00.000, , , 179.9211928,  0.0001834,
+ 1975-Sep-23 15:00:00.000, , , 179.9619654,  0.0001820,
+ 1975-Sep-23 16:00:00.000, , , 180.0027391,  0.0001807,
+ 1975-Sep-23 17:00:00.000, , , 180.0435138,  0.0001793,
+ 1975-Dec-22 10:00:00.000, , , 269.9248073, -0.0000743,
+ 1975-Dec-22 11:00:00.000, , , 269.9672332, -0.0000744,
+ 1975-Dec-22 12:00:00.000, , , 270.0096595, -0.0000745,
+ 1975-Dec-22 13:00:00.000, , , 270.0520861, -0.0000746,
+ 1976-Mar-20 10:00:00.000, , , 359.9238829, -0.0000404,
+ 1976-Mar-20 11:00:00.000, , , 359.9652608, -0.0000388,
+ 1976-Mar-20 12:00:00.000, , ,   0.0066379, -0.0000373,
+ 1976-Mar-20 13:00:00.000, , ,   0.0480142, -0.0000358,
+ 1976-Jun-21 05:00:00.000, , ,  89.9436826,  0.0000064,
+ 1976-Jun-21 06:00:00.000, , ,  89.9834424,  0.0000051,
+ 1976-Jun-21 07:00:00.000, , ,  90.0232021,  0.0000038,
+ 1976-Jun-21 08:00:00.000, , ,  90.0629617,  0.0000026,
+ 1976-Sep-22 20:00:00.000, , , 179.9258932, -0.0000549,
+ 1976-Sep-22 21:00:00.000, , , 179.9666941, -0.0000537,
+ 1976-Sep-22 22:00:00.000, , , 180.0074960, -0.0000525,
+ 1976-Sep-22 23:00:00.000, , , 180.0482988, -0.0000513,
+ 1976-Dec-21 16:00:00.000, , , 269.9321194,  0.0001701,
+ 1976-Dec-21 17:00:00.000, , , 269.9745756,  0.0001707,
+ 1976-Dec-21 18:00:00.000, , , 270.0170319,  0.0001714,
+ 1976-Dec-21 19:00:00.000, , , 270.0594885,  0.0001720,
+ 1977-Mar-20 16:00:00.000, , , 359.9288838,  0.0000064,
+ 1977-Mar-20 17:00:00.000, , , 359.9702816,  0.0000049,
+ 1977-Mar-20 18:00:00.000, , ,   0.0116784,  0.0000034,
+ 1977-Mar-20 19:00:00.000, , ,   0.0530742,  0.0000019,
+ 1977-Jun-21 11:00:00.000, , ,  89.9505781, -0.0002591,
+ 1977-Jun-21 12:00:00.000, , ,  89.9903460, -0.0002583,
+ 1977-Jun-21 13:00:00.000, , ,  90.0301135, -0.0002575,
+ 1977-Jun-21 14:00:00.000, , ,  90.0698808, -0.0002566,
+ 1977-Sep-23 02:00:00.000, , , 179.9387967,  0.0001252,
+ 1977-Sep-23 03:00:00.000, , , 179.9795738,  0.0001247,
+ 1977-Sep-23 04:00:00.000, , , 180.0203517,  0.0001242,
+ 1977-Sep-23 05:00:00.000, , , 180.0611304,  0.0001237,
+ 1977-Dec-21 22:00:00.000, , , 269.9406328, -0.0000360,
+ 1977-Dec-21 23:00:00.000, , , 269.9830571, -0.0000372,
+ 1977-Dec-22 00:00:00.000, , , 270.0254816, -0.0000383,
+ 1977-Dec-22 01:00:00.000, , , 270.0679063, -0.0000394,
+ 1978-Mar-20 22:00:00.000, , , 359.9349267, -0.0000966,
+ 1978-Mar-20 23:00:00.000, , , 359.9762983, -0.0000956,
+ 1978-Mar-21 00:00:00.000, , ,   0.0176688, -0.0000946,
+ 1978-Mar-21 01:00:00.000, , ,   0.0590382, -0.0000936,
+ 1978-Jun-21 17:00:00.000, , ,  89.9533759,  0.0001240,
+ 1978-Jun-21 18:00:00.000, , ,  89.9931206,  0.0001237,
+ 1978-Jun-21 19:00:00.000, , ,  90.0328651,  0.0001234,
+ 1978-Jun-21 20:00:00.000, , ,  90.0726095,  0.0001231,
+ 1978-Sep-23 08:00:00.000, , , 179.9413843, -0.0001927,
+ 1978-Sep-23 09:00:00.000, , , 179.9821680, -0.0001929,
+ 1978-Sep-23 10:00:00.000, , , 180.0229528, -0.0001932,
+ 1978-Sep-23 11:00:00.000, , , 180.0637387, -0.0001934,
+ 1978-Dec-22 04:00:00.000, , , 269.9421490,  0.0000627,
+ 1978-Dec-22 05:00:00.000, , , 269.9845839,  0.0000642,
+ 1978-Dec-22 06:00:00.000, , , 270.0270191,  0.0000657,
+ 1978-Dec-22 07:00:00.000, , , 270.0694547,  0.0000672,
+ 1979-Mar-21 04:00:00.000, , , 359.9429081,  0.0002157,
+ 1979-Mar-21 05:00:00.000, , , 359.9842947,  0.0002153,
+ 1979-Mar-21 06:00:00.000, , ,   0.0256805,  0.0002149,
+ 1979-Mar-21 07:00:00.000, , ,   0.0670655,  0.0002146,
+ 1979-Jun-21 22:00:00.000, , ,  89.9224351, -0.0001695,
+ 1979-Jun-21 23:00:00.000, , ,  89.9622055, -0.0001699,
+ 1979-Jun-22 00:00:00.000, , ,  90.0019757, -0.0001703,
+ 1979-Jun-22 01:00:00.000, , ,  90.0417458, -0.0001706,
+ 1979-Sep-23 14:00:00.000, , , 179.9474793,  0.0000680,
+ 1979-Sep-23 15:00:00.000, , , 179.9882776,  0.0000690,
+ 1979-Sep-23 16:00:00.000, , , 180.0290767,  0.0000700,
+ 1979-Sep-23 17:00:00.000, , , 180.0698768,  0.0000710,
+ 1979-Dec-22 10:00:00.000, , , 269.9500431,  0.0000422,
+ 1979-Dec-22 11:00:00.000, , , 269.9924932,  0.0000408,
+ 1979-Dec-22 12:00:00.000, , , 270.0349435,  0.0000393,
+ 1979-Dec-22 13:00:00.000, , , 270.0773939,  0.0000378,
+$$EOE
+*******************************************************************************
+Column meaning:
+ 
+TIME
+
+  Terrestrial Time ("TT") output was requested. This continuous timescale
+is the relativistic proper time of a clock at rest on the Earth's geoid (at
+"mean sea level"), but defined for a specified gravitational time dilation,
+so a coordinate time. It is appropriate for observations and measurements
+from the surface of the Earth.
+
+  TT runs at a uniform rate of one SI second per second and is independent of
+irregularities in Earth's rotation. It is a theoretical ideal, approximated
+(with a constant offset of 32.184 seconds) by the measured International Atomic
+Time (TAI) after 1955.  TT is the relativistic successor to the now deprecated
+non-relativistic Ephemeris Time (ET).
+
+  The TT scale requested here is a time-scale conversion from internal
+Barycentric Dynamical Time (TDB) and differs periodically from TDB with an
+amplitude less than 2 ms for several thousand years centered on present.
+The time-scale conversion for Earth is used regardless of observer location
+within the solar system, although clock rates may differ due to the local
+gravity field.
+
+  Any 'b' symbol in the 1st-column denotes a B.C. date. First-column blank
+(" ") denotes an A.D. date.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+  NOTE: "n.a." in output means quantity "not available" at the print-time.
+ 
+ 'ObsEcLon,   ObsEcLat,' =
+   Observer-centered IAU76/80 ecliptic-of-date longitude and latitude of the
+target centers' apparent position, with light-time, gravitational deflection of
+light, and stellar aberrations.  Units: DEGREES
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+
+*******************************************************************************
