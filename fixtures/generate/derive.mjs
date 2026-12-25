@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { SITES as STAR_SITES, DATES as STAR_DATES, TIME as STAR_TIME, STAR_IDS } from "./refresh-stars.mjs";
 import { SOLAR_CASES, solarName, SEASON_YEARS, seasonsName } from "./refresh-usno.mjs";
 import { PATHS as SEPATH_PATHS, pathName as sepathName } from "./refresh-sepath.mjs";
-import { airlessEventGrid, earthApsisDecades, EARTH_APSIS_HOURS, seasonBatches, SEASON_HOURS } from "./refresh-horizons.mjs";
+import { airlessEventGrid, earthApsisDecades, EARTH_APSIS_HOURS, seasonBatches, seasonLongitudes } from "./refresh-horizons.mjs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
@@ -961,7 +961,7 @@ function deriveUsnoSeasons(usno) {
       if (p.phenom === "Perihelion" || p.phenom === "Aphelion") continue;
       assert.ok(p.phenom === "Equinox" || p.phenom === "Solstice", `${name}: unmapped USNO phenomenon "${p.phenom}"`);
       const kind = USNO_SEASON_KINDS[p.month];
-      assert.ok(kind, `${name}: ${p.phenom} in month ${p.month}`);
+      assert.ok(kind && p.phenom === (p.month % 6 === 0 ? "Solstice" : "Equinox"), `${name}: ${p.phenom} in month ${p.month}`);
       assert.ok(/^\d{2}:\d{2}$/.test(p.time), `${name}: unparseable time "${p.time}"`);
       kinds.push(kind);
       seasons.push({ kind, utc: `${p.year}-${pad2(p.month)}-${pad2(p.day)}T${p.time}Z` });
@@ -993,28 +993,15 @@ function deriveHorizonsSeasons(dates, urls) {
   const targets = { marchEquinox: 0, juneSolstice: 90, septemberEquinox: 180, decemberSolstice: 270 };
   const seasons = [];
   for (const [name, events] of batches) {
-    const text = raw(name);
-    assert.match(text, /Target body name: Sun \(10\)/, `${name}: target is not the Sun`);
-    assert.match(text, /Center body name: Earth \(399\)/, `${name}: not Earth-centered`);
-    assert.match(text, /Center-site name: GEOCENTRIC/, `${name}: not geocentric`);
-    assert.match(text, /Date__\(TT\)__.*ObsEcLon,\s+ObsEcLat,/, `${name}: wrong observer columns or time scale`);
-    const parsed = parseRawRows(text);
-    assert.equal(parsed.length, events.length * SEASON_HOURS.length, `${name}: unexpected row count`);
+    const samples = seasonLongitudes(name, raw(name), events);
     for (const [i, event] of events.entries()) {
-      const rows = SEASON_HOURS.map((hour, j) => {
-        const { time, nums } = parsed[i * SEASON_HOURS.length + j];
-        assert.equal(Date.parse(time), event.hourMs + hour * 3600000, `${name}: unexpected TT at ${time}`);
-        assert.equal(nums.length, 2, `${name}: unexpected numeric columns at ${time}`);
-        assert.ok(nums[0] >= 0 && nums[0] < 360 && Math.abs(nums[1]) < 0.001, `${name}: implausible longitude or latitude at ${time}`);
-        // Degrees past the season's longitude, in (-180, 180].
-        const past = ((nums[0] - targets[event.kind] + 540) % 360) - 180;
-        return { ms: Date.parse(time), past };
-      });
+      // Degrees past the season's longitude, in (-180, 180].
+      const rows = samples[i].map(({ ms, lon }) => ({ ms, past: ((lon - targets[event.kind] + 540) % 360) - 180 }));
       const crossings = [];
       for (let j = 1; j < rows.length; j++) {
         const a = rows[j - 1], b = rows[j];
         if (!(a.past < 0 && b.past >= 0)) continue;
-        crossings.push(new Date(Math.round(a.ms - a.past / (b.past - a.past) * 3600000)).toISOString().replace(/\.\d+Z$/, "Z"));
+        crossings.push(new Date(Math.round((a.ms - a.past / (b.past - a.past) * 3600000) / 1000) * 1000).toISOString().replace(".000Z", "Z"));
       }
       const usnoUtc = new Date(event.usnoMs).toISOString().replace(".000Z", "Z");
       assert.equal(crossings.length, 1, `${name}: ${crossings.length} crossings around USNO's ${usnoUtc}`);
@@ -1034,7 +1021,7 @@ function deriveHorizonsSeasons(dates, urls) {
       requests: withDates(names, urls, dates),
       timeScale: "TT",
       toleranceSeconds: 15,
-      note: "Season instants are the linear interpolation of the hourly longitude through 0, 90, 180 and 270 degrees, to the second, labeled in TT so no Delta-T projection enters the comparison. The sample hours are chosen from the USNO rows.",
+      note: "Season instants are the linear interpolation of the hourly longitude through 0, 90, 180 and 270 degrees, to the nearest second, labeled in TT so no Delta-T projection enters the comparison. The sample hours are chosen from the USNO rows.",
     }),
   };
 }

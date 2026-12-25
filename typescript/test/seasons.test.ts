@@ -39,6 +39,14 @@ it('the Earth longitude table is a prefix of each pinned VSOP87B series', () => 
   }
   expect(vsopEarthLongitude.map(s => s.length)).toEqual([160, 14, 3]);
   vsopEarthLongitude.forEach((kept, k) => expect(kept).toEqual(series[k].slice(0, kept.length)));
+
+  // The rule in docs/CONTRACT.md: each prefix ends at the last term whose
+  // amplitude, weighted by 0.102 to its power of time, reaches 3e-8 radians.
+  const weighted = series.map((terms, k) => terms.map(term => term[0] * 0.102 ** k));
+  expect(weighted.map(w => w.findLastIndex(a => a >= 3e-8) + 1)).toEqual([160, 14, 3, 0, 0, 0]);
+  const omitted = weighted.reduce((sum, w, k) => sum + w.slice(vsopEarthLongitude[k]?.length ?? 0).reduce((a, b) => a + b, 0), 0);
+  expect(omitted).toBeGreaterThan(2.4e-6);
+  expect(omitted).toBeLessThan(2.51e-6);
 });
 
 it('all 604 Horizons seasons within 15 s of TT', () => {

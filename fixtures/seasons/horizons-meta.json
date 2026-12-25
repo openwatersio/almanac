@@ -129,5 +129,5 @@
   ],
   "timeScale": "TT",
   "toleranceSeconds": 15,
-  "note": "Season instants are the linear interpolation of the hourly longitude through 0, 90, 180 and 270 degrees, to the second, labeled in TT so no Delta-T projection enters the comparison. The sample hours are chosen from the USNO rows."
+  "note": "Season instants are the linear interpolation of the hourly longitude through 0, 90, 180 and 270 degrees, to the nearest second, labeled in TT so no Delta-T projection enters the comparison. The sample hours are chosen from the USNO rows."
 }
