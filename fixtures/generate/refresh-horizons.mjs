@@ -171,6 +171,80 @@ for (const [name, events] of earthApsisDecades()) {
   });
 }
 
+// The Sun's apparent geocentric ecliptic longitude of date (quantity 31) at the
+// four TT hours around each equinox and solstice USNO lists, chosen as the Earth
+// apsis hours are. The longitude reaching a multiple of 90° is the season.
+// Five years to a request keeps each TLIST short enough for a URL.
+export const SEASON_HOURS = [-1, 0, 1, 2];
+const USNO_SEASON_MONTHS = { 3: "marchEquinox", 6: "juneSolstice", 9: "septemberEquinox", 12: "decemberSolstice" };
+export function seasonBatches() {
+  const batches = new Map();
+  for (const year of SEASON_YEARS) {
+    const usno = JSON.parse(readFileSync(new URL(`../raw/usno/${seasonsName(year)}.json`, import.meta.url), "utf8"));
+    assert.ok(usno.year === year && usno.tz === 0 && usno.dst === false, `${seasonsName(year)}: not UT for ${year}`);
+    const rows = usno.data.filter((p) => p.phenom === "Equinox" || p.phenom === "Solstice");
+    assert.deepEqual(rows.map((p) => USNO_SEASON_MONTHS[p.month]), Object.values(USNO_SEASON_MONTHS), `${seasonsName(year)}: expected four seasons in order`);
+    assert.deepEqual(rows.map((p) => p.phenom), ["Equinox", "Solstice", "Equinox", "Solstice"], `${seasonsName(year)}: a phenomenon contradicts its month`);
+    const name = `sun-ecliptic-longitude-${year - year % 5}`;
+    if (!batches.has(name)) batches.set(name, []);
+    for (const p of rows) {
+      assert.ok(/^\d{2}:\d{2}$/.test(p.time), `${seasonsName(year)}: unparseable time "${p.time}"`);
+      const [hour, minute] = p.time.split(":").map(Number);
+      // Date.UTC would silently carry an out-of-range field into the next unit.
+      const at = new Date(Date.UTC(p.year, p.month - 1, p.day, hour, minute));
+      assert.deepEqual([at.getUTCFullYear(), at.getUTCMonth() + 1, at.getUTCDate(), at.getUTCHours(), at.getUTCMinutes()], [year, p.month, p.day, hour, minute], `${seasonsName(year)}: not a ${year} UT instant: ${JSON.stringify(p)}`);
+      batches.get(name).push({
+        kind: USNO_SEASON_MONTHS[p.month],
+        usnoMs: at.getTime(),
+        hourMs: Date.UTC(p.year, p.month - 1, p.day, hour),
+      });
+    }
+  }
+  return batches;
+}
+const SEASON_BATCHES = seasonBatches();
+const HORIZONS_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * The longitude samples of one season response, four per event in request
+ * order. Every row must be exactly the requested TT hour followed by a
+ * longitude and latitude, so a response that is cut short, shifted, repeated
+ * or reshaped is refused before it is written or derived from.
+ */
+export function seasonLongitudes(name, text, events = SEASON_BATCHES.get(name)) {
+  assert.ok(events, `${name}: not a season request`);
+  assert.match(text, /Target body name: Sun \(10\)/, `${name}: target is not the Sun`);
+  assert.match(text, /Center body name: Earth \(399\)/, `${name}: not Earth-centered`);
+  assert.match(text, /Center-site name: GEOCENTRIC/, `${name}: not geocentric`);
+  assert.match(text, /\n Date__\(TT\)__HR:MN:SC\.fff, , , +ObsEcLon, +ObsEcLat,\n/, `${name}: wrong observer columns or time scale`);
+  const start = text.indexOf("$$SOE\n"), end = text.indexOf("\n$$EOE");
+  assert.ok(start >= 0 && end > start, `${name}: missing $$SOE/$$EOE markers`);
+  const lines = text.slice(start + 6, end).split("\n");
+  assert.equal(lines.length, events.length * SEASON_HOURS.length, `${name}: unexpected row count`);
+  return events.map((event, i) => SEASON_HOURS.map((hour, j) => {
+    const line = lines[i * SEASON_HOURS.length + j];
+    const at = new Date(event.hourMs + hour * 3600000);
+    const stamp = `${at.getUTCFullYear()}-${HORIZONS_MONTHS[at.getUTCMonth()]}-${String(at.getUTCDate()).padStart(2, "0")} ${String(at.getUTCHours()).padStart(2, "0")}:00:00.000`;
+    const m = line.match(/^ (.{24}), , , +(\d{1,3}\.\d{7}), +(-?\d\.\d{7}),$/);
+    assert.ok(m && m[1] === stamp, `${name}: expected a row for ${stamp}, got "${line}"`);
+    const lon = Number(m[2]), lat = Number(m[3]);
+    assert.ok(lon < 360 && Math.abs(lat) < 0.001, `${name}: implausible longitude or latitude at ${stamp}`);
+    return { ms: at.getTime(), lon };
+  }));
+}
+for (const [name, events] of SEASON_BATCHES) {
+  const julianDates = events.flatMap((e) => SEASON_HOURS.map((h) => ((e.hourMs + h * 3600000) / 86400000 + 2440587.5).toFixed(9)));
+  specs.push({
+    name,
+    rows: julianDates.length,
+    params: {
+      ...common, COMMAND: "'10'", CENTER: "'500@399'", QUANTITIES: "'31'",
+      TIME_TYPE: "'TT'", EXTRA_PREC: "'YES'", CSV_FORMAT: "'YES'",
+      TLIST: `'${julianDates.join(" ")}'`,
+    },
+  });
+}
+
 for (const [planet, target] of Object.entries(planets)) {
   specs.push({ name: `planet-${planet}-helio`, params: vectors(target) });
   specs.push({ name: `planet-${planet}-helio-boundaries`, params: boundaries(vectors(target)) });
@@ -263,6 +337,7 @@ async function fetchGrids(todo, dir, request) {
       );
     }
     if (eventSpecs.has(name)) airlessEventGrid(name, body, url);
+    if (SEASON_BATCHES.has(name)) seasonLongitudes(name, body);
     if (rows !== undefined) {
       // A response cut short must not replace the committed evidence.
       const got = body.slice(start + 5, end).split("\n").filter((line) => line.trim()).length;

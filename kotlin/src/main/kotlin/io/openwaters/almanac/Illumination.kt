@@ -25,8 +25,10 @@ private fun eclipticLonOfDateDeg(eqj: Vec3, tt: Double): Double {
     return elon
 }
 
+// The season search's longitude: the Earth's comes from the longer series, so this is up to
+// 2.4 arcseconds from the longitude the phase search and sunPosition use.
 internal fun sunEclipticLonDeg(tt: Double): Double {
-    return eclipticLonOfDateDeg(sunGeoVectorEqj(tt), tt)
+    return eclipticLonOfDateDeg(sunGeoVectorEqj(tt, ::earthHelioVectorForSeasons), tt)
 }
 
 private fun normalizeLongitude(lon: Double): Double {

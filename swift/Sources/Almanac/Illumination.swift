@@ -48,9 +48,11 @@ private func eclipticLonOfDateDeg(_ eqj: Vec3, _ tt: Double) -> Double {
  * INTERNAL: the Sun's apparent geocentric ecliptic longitude of date, [0, 360)
  * — upstream `SunPosition(t).elon` (astronomy.ts ~2738), which `Seasons.swift`
  * roots against 0/90/180/270. Aberration is in the vector, nutation in the frame.
+ * The Earth's longitude comes from the longer series, so this is up to 2.4
+ * arcseconds from the longitude the phase search and `sunPosition` use.
  */
 func sunEclipticLonDeg(_ tt: Double) -> Double {
-    eclipticLonOfDateDeg(sunGeoVectorEqj(tt), tt)
+    eclipticLonOfDateDeg(sunGeoVectorEqj(tt, earthVector: earthHelioVectorForSeasons), tt)
 }
 
 /** UPSTREAM: `NormalizeLongitude`, astronomy.ts lines 4735-4739. */

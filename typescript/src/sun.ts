@@ -9,6 +9,7 @@
 // INTERNAL: not part of the curated public API (see index.ts).
 
 import { C_AUDAY, PI2, PrecessDirection, Vec3, gyration } from './nutation.js';
+import { vsopEarthLongitude } from './earthLongitude.js';
 
 export type VsopFormula = number[][][];
 type VsopModel = [VsopFormula, VsopFormula, VsopFormula];
@@ -249,6 +250,31 @@ export function earthHelioVector(tt: number): Vec3 {
     return vsopRotate(eclip);
 }
 
+/** UPSTREAM: `VsopFormula`, astronomy.ts lines 3191-3205, over any series table. */
+export function vsopFormula(formula: VsopFormula, t: number, clampAngle: boolean): number {
+    let tpower = 1, coord = 0;
+    for (const series of formula) {
+        let sum = 0;
+        for (const [ampl, phas, freq] of series)
+            sum += ampl * Math.cos(phas + (t * freq));
+        let incr = tpower * sum;
+        if (clampAngle) incr %= PI2;
+        coord += incr;
+        tpower *= t;
+    }
+    return coord;
+}
+
+/**
+ * `earthHelioVector` with the longitude from the longer VSOP87B prefix in
+ * `earthLongitude.ts`. The season search roots the Sun's longitude, where the
+ * shortened series' 2.4 arcseconds are a minute of the Sun's motion.
+ */
+export function earthHelioVectorForSeasons(tt: number): Vec3 {
+    const t = tt / DAYS_PER_MILLENNIUM;
+    return vsopRotate(vsopSphereToRect(vsopFormula(vsopEarthLongitude, t, true), earthLat(t), earthRad(t)));
+}
+
 /**
  * UPSTREAM: `VsopDeriv`, astronomy.ts lines 3207-3227 — the time derivative
  * of a VSOP series, per millennium. It loops over the table rather than
@@ -353,11 +379,16 @@ function computeEarthHelioState(tt: number): HelioState {
  * @returns geocentric position in AU, J2000 mean equator (EQJ).
  */
 export function sunGeoVectorEqj(tt: number): Vec3 {
+    return sunGeoVectorOn(tt, earthHelioVector);
+}
+
+/** {@link sunGeoVectorEqj} on a given Earth model: the season search passes its longer series. */
+export function sunGeoVectorOn(tt: number, earthVector: (tt: number) => Vec3): Vec3 {
     let ltime = tt;
     let dt = 0;
     for (let iter = 0; iter < 10; ++iter) {
         // BodyPosition.Position: (0,0,0) - HelioVector(Earth, ltime).
-        const earth = earthHelioVector(ltime);
+        const earth = earthVector(ltime);
         const pos: Vec3 = { x: -earth.x, y: -earth.y, z: -earth.z };
         const lt = Math.sqrt(pos.x*pos.x + pos.y*pos.y + pos.z*pos.z) / C_AUDAY;
 

@@ -4,7 +4,7 @@
 import { assertSupported, assertSupportedWindowEnd } from './types.js';
 import { utDays, ttDaysFromUt, dateFromUt } from './time.js';
 import { KM_PER_AU } from './nutation.js';
-import { vsopFormula } from './planetModels.js';
+import { vsopFormula } from './sun.js';
 import { vsopEarthRadius } from './earthRadius.js';
 import { search, quantizedUt, assertReached } from './events.js';
 

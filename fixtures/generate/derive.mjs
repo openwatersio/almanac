@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { SITES as STAR_SITES, DATES as STAR_DATES, TIME as STAR_TIME, STAR_IDS } from "./refresh-stars.mjs";
 import { SOLAR_CASES, solarName, SEASON_YEARS, seasonsName } from "./refresh-usno.mjs";
 import { PATHS as SEPATH_PATHS, pathName as sepathName } from "./refresh-sepath.mjs";
-import { airlessEventGrid, earthApsisDecades, EARTH_APSIS_HOURS } from "./refresh-horizons.mjs";
+import { airlessEventGrid, earthApsisDecades, EARTH_APSIS_HOURS, seasonBatches, seasonLongitudes } from "./refresh-horizons.mjs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
@@ -961,7 +961,7 @@ function deriveUsnoSeasons(usno) {
       if (p.phenom === "Perihelion" || p.phenom === "Aphelion") continue;
       assert.ok(p.phenom === "Equinox" || p.phenom === "Solstice", `${name}: unmapped USNO phenomenon "${p.phenom}"`);
       const kind = USNO_SEASON_KINDS[p.month];
-      assert.ok(kind, `${name}: ${p.phenom} in month ${p.month}`);
+      assert.ok(kind && p.phenom === (p.month % 6 === 0 ? "Solstice" : "Equinox"), `${name}: ${p.phenom} in month ${p.month}`);
       assert.ok(/^\d{2}:\d{2}$/.test(p.time), `${name}: unparseable time "${p.time}"`);
       kinds.push(kind);
       seasons.push({ kind, utc: `${p.year}-${pad2(p.month)}-${pad2(p.day)}T${p.time}Z` });
@@ -978,6 +978,50 @@ function deriveUsnoSeasons(usno) {
       retrieved: usno.partial?.[seasonsName(SEASON_YEARS[0])] ?? usno.retrieved,
       requests: SEASON_YEARS.map((y) => usno.requests[seasonsName(y)]),
       note: "Minute-precision UT. Rows after 2050 inherit USNO's Delta-T projection, which diverges from Espenak-Meeus; tests quarantine them as they do the moon phases.",
+    }),
+  };
+}
+
+// Horizons quantity 31 is the Sun's apparent ecliptic longitude and latitude of
+// date from the Earth's center, with light time, aberration and nutation: the
+// longitude the season search roots. Over an hour it departs from a straight
+// line by well under a milliarcsecond, so the hourly rows bracket each season
+// to a fraction of a second.
+function deriveHorizonsSeasons(dates, urls) {
+  const batches = seasonBatches();
+  const names = [...batches.keys()];
+  const targets = { marchEquinox: 0, juneSolstice: 90, septemberEquinox: 180, decemberSolstice: 270 };
+  const seasons = [];
+  for (const [name, events] of batches) {
+    const samples = seasonLongitudes(name, raw(name), events);
+    for (const [i, event] of events.entries()) {
+      // Degrees past the season's longitude, in (-180, 180].
+      const rows = samples[i].map(({ ms, lon }) => ({ ms, past: ((lon - targets[event.kind] + 540) % 360) - 180 }));
+      const crossings = [];
+      for (let j = 1; j < rows.length; j++) {
+        const a = rows[j - 1], b = rows[j];
+        if (!(a.past < 0 && b.past >= 0)) continue;
+        crossings.push(new Date(Math.round((a.ms - a.past / (b.past - a.past) * 3600000) / 1000) * 1000).toISOString().replace(".000Z", "Z"));
+      }
+      const usnoUtc = new Date(event.usnoMs).toISOString().replace(".000Z", "Z");
+      assert.equal(crossings.length, 1, `${name}: ${crossings.length} crossings around USNO's ${usnoUtc}`);
+      // TT leads UT by Delta-T, 29 seconds in 1950 and under four minutes by 2100.
+      const leadMinutes = (Date.parse(crossings[0]) - event.usnoMs) / 60000;
+      assert.ok(leadMinutes > -1 && leadMinutes < 5, `${name}: Horizons TT is ${leadMinutes} minutes from USNO's UT at ${usnoUtc}`);
+      seasons.push({ kind: event.kind, tt: crossings[0] });
+    }
+  }
+  assert.equal(seasons.length, 4 * SEASON_YEARS.length, "horizons seasons: unexpected row count");
+  for (let i = 1; i < seasons.length; i++) assert.ok(seasons[i].tt > seasons[i - 1].tt, `horizons seasons: out of order at ${seasons[i].tt}`);
+  return {
+    "seasons/horizons-seasons.json": json(seasons),
+    "seasons/horizons-meta.json": json({
+      source: "JPL Horizons API, quantity 31 (apparent ecliptic longitude and latitude of date) of the Sun from the Earth's center, at four TT hours around each season",
+      sourceVersion: sourceVersion(raw(names[0])),
+      requests: withDates(names, urls, dates),
+      timeScale: "TT",
+      toleranceSeconds: 15,
+      note: "Season instants are the linear interpolation of the hourly longitude through 0, 90, 180 and 270 degrees, to the nearest second, labeled in TT so no Delta-T projection enters the comparison. The sample hours are chosen from the USNO rows.",
     }),
   };
 }
@@ -1444,6 +1488,7 @@ function main() {
     ...deriveEquationOfTime(horizons.dates, horizons.urls),
     ...deriveMoonApsides(horizons.dates, horizons.urls),
     ...deriveUsnoSeasons(usno),
+    ...deriveHorizonsSeasons(horizons.dates, horizons.urls),
     ...deriveEarthApsides(horizons.dates, horizons.urls, usno),
     ...deriveEspenak(espenak.retrieved, espenak.requests),
     ...deriveSolar(usno, espenak, sepath),

@@ -2,6 +2,8 @@ import { it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { seasons, AlmanacOutOfRangeError } from '../src/index.js';
 import { SUPPORTED_MIN, SUPPORTED_MAX } from '../src/types.js';
+import { ttDaysFromUt, utDays } from '../src/time.js';
+import { vsopEarthLongitude } from '../src/earthLongitude.js';
 
 const load = (p: string) => JSON.parse(readFileSync(new URL(`../../fixtures/${p}`, import.meta.url), 'utf8'));
 const SEC = 1000;
@@ -22,14 +24,44 @@ const usnoMs = (utc: string) => Date.parse(utc.replace('Z', ':00Z'));   // minut
 const DELTA_T_QUARANTINE_AFTER_YEAR = 2050;
 const DELTA_T_MEAN_BOUND_SEC = 120;
 
-// USNO rounds to the minute, 30 s on its own, and the truncated VSOP87 Earth
-// series sits within about 1.5 arcseconds of the full theory in longitude,
-// 35 s of the Sun's motion: Horizons puts the 2035-03-20 equinox at 19:02:45,
-// this port 34 s later, and USNO's 19:02 another 45 s earlier. The measured
-// worst through 2050 is 79 s.
-const SEASON_TOL_SEC = 90;
+// USNO rounds to the minute, 30 s on its own, and the search is within 15 s of
+// Horizons. The measured worst through 2050 is 35.5 s.
+const SEASON_TOL_SEC = 45;
 
-it('USNO seasons through 2050 within 90 s, four per year in order', () => {
+it('the Earth longitude table is a prefix of each pinned VSOP87B series', () => {
+  const series: number[][][] = [];
+  let longitude = false;
+  for (const line of readFileSync(new URL('../../fixtures/raw/vsop87/VSOP87B.ear', import.meta.url), 'utf8').split('\n')) {
+    const header = line.match(/VARIABLE (\d) \(LBR\)\s+\*T\*\*(\d)\s+(\d+) TERMS/);
+    if (header) { longitude = header[1] === '1'; if (longitude) series.push([]); continue; }
+    if (!longitude || !line.trim()) continue;
+    series.at(-1)!.push(line.trim().split(/\s+/).slice(-3).map(Number));
+  }
+  expect(vsopEarthLongitude.map(s => s.length)).toEqual([160, 14, 3]);
+  vsopEarthLongitude.forEach((kept, k) => expect(kept).toEqual(series[k].slice(0, kept.length)));
+
+  // The rule in docs/CONTRACT.md: each prefix ends at the last term whose
+  // amplitude, weighted by 0.102 to its power of time, reaches 3e-8 radians.
+  const weighted = series.map((terms, k) => terms.map(term => term[0] * 0.102 ** k));
+  expect(weighted.map(w => w.findLastIndex(a => a >= 3e-8) + 1)).toEqual([160, 14, 3, 0, 0, 0]);
+  const omitted = weighted.reduce((sum, w, k) => sum + w.slice(vsopEarthLongitude[k]?.length ?? 0).reduce((a, b) => a + b, 0), 0);
+  expect(omitted).toBeGreaterThan(2.4e-6);
+  expect(omitted).toBeLessThan(2.51e-6);
+});
+
+it('all 604 Horizons seasons within 15 s of TT', () => {
+  const horizons: { kind: string; tt: string }[] = load('seasons/horizons-seasons.json');
+  const found = seasons(new Date(SUPPORTED_MIN), new Date(SUPPORTED_MAX));
+  expect(found.length).toBe(604);
+  expect(found.length).toBe(horizons.length);
+  found.forEach((season, i) => {
+    expect(season.kind, `kind @ ${horizons[i].tt}`).toBe(horizons[i].kind);
+    const ttMs = Date.UTC(2000, 0, 1, 12) + ttDaysFromUt(utDays(season.time)) * DAY;
+    expect(Math.abs(ttMs - Date.parse(horizons[i].tt)) / SEC, `${horizons[i].kind} @ ${horizons[i].tt}`).toBeLessThan(15);
+  });
+}, 60_000);
+
+it('USNO seasons through 2050 within 45 s, four per year in order', () => {
   const found = seasons(new Date(SUPPORTED_MIN), new Date(Date.UTC(DELTA_T_QUARANTINE_AFTER_YEAR + 1, 0, 1)));
   const expected = rows.filter((r) => +r.utc.slice(0, 4) <= DELTA_T_QUARANTINE_AFTER_YEAR);
   expect(found.length).toBe(expected.length);

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { airlessEventGrid, refresh } from "./refresh-horizons.mjs";
+import { airlessEventGrid, refresh, seasonLongitudes } from "./refresh-horizons.mjs";
 
 const raw = new URL("../raw/horizons/", import.meta.url);
 const read = (name) => readFileSync(new URL(name + ".txt", raw), "utf8");
@@ -63,4 +63,26 @@ test("refresh protects existing files from invalid data and concurrent writers",
   const saved = JSON.parse(readFileSync(ledger, "utf8")).requests;
   assert.deepEqual(saved.other, requests["sun-coarse"]);
   assert.equal(saved[mercury].url, url);
+});
+
+test("season longitude responses must hold exactly the requested rows", () => {
+  const name = "sun-ecliptic-longitude-1950";
+  const seasons = read(name);
+  assert.equal(seasonLongitudes(name, seasons).length, 20);
+  const rows = seasons.slice(seasons.indexOf("$$SOE"), seasons.indexOf("$$EOE")).split("\n");
+  for (const [from, to] of [
+    ["Sun (10)", "Moon (301)"], ["Earth (399)", "Mars (499)"], ["GEOCENTRIC", "Greenwich"],
+    ["Date__(TT)", "Date__(UT)"], ["ObsEcLon", "ObsEcLat"],
+    ["359.9340333,  0.0000066,", "359.9340333, , 0.0000066,"],
+    ["359.9340333", "359.9340333e+1"], ["359.9340333", "360.0000000"], ["0.0000066", "0.0010000"],
+    [" 1950-Mar-21 03:00:00.000,", " 1950-Mar-20 27:00:00.000,"],
+    [" 1950-Mar-21 03:00:00.000,", " 1950-Mar-21 03:00:00.999,"],
+    [" 1950-Jun-22 00:00:00.000,", " 1950-Jun-21 24:00:00.000,"],
+    // A repeated hour in place of a missing one, and a response cut short.
+    [rows[2], rows[1]], [rows[3] + "\n", ""],
+  ]) {
+    assert.ok(seasons.includes(from), from);
+    assert.throws(() => seasonLongitudes(name, seasons.replace(from, to)), undefined, from);
+  }
+  assert.throws(() => seasonLongitudes("sun-ecliptic-longitude-1955", seasons));
 });
