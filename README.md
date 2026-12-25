@@ -22,7 +22,7 @@ Algorithms translated from [Astronomy Engine](https://github.com/cosinekitty/ast
 
 ## Performance
 
-Almanac benchmarks TypeScript, Swift, and Kotlin/JVM against the same 39 workloads. They cover positions and sky tracks for the Sun, Moon, planets, and stars, as well as rise and set, transits, lunar phases, seasonal events, and eclipse searches.
+Almanac benchmarks TypeScript, Swift, and Kotlin/JVM against the same 40 workloads. They cover positions and sky tracks for the Sun, Moon, planets, and stars, as well as rise and set, transits, lunar phases, seasonal events, and eclipse searches.
 
 Event searches use Brent's method to find altitude extrema and a cosine estimate to start the secant search for each crossing. The solver resolves each crossing to an exact zero or two adjacent milliseconds, using bisection when needed. The TypeScript Sun series evaluates its terms as straight-line arithmetic. The table shows historical median query times relative to v0.4.1.
 
@@ -43,10 +43,10 @@ Reproduce the comparison locally from the repository root with mise 2026.9.11 or
 ```bash
 mise install
 mise exec -- npm ci --prefix typescript
-mise exec -- node benchmarks/run.mjs --base v0.4.1 --skip '^(global|planets|suncalc|cycles|stars)/'
+mise exec -- node benchmarks/run.mjs --base v0.4.1 --skip '^(global|planets|suncalc|cycles|earth|stars)/'
 ```
 
-The `--skip` pattern leaves out workloads whose APIs are absent from v0.4.1. See [the harness guide](CONTRIBUTING.md#performance) for other baselines.
+The `--skip` pattern leaves out workloads whose APIs are absent from v0.4.1 or not comparable with it. See [the harness guide](CONTRIBUTING.md#performance) for other baselines.
 
 Run the Kotlin benchmarks from the repository root with the Node and JDK 17 versions in `mise.toml`:
 
@@ -54,7 +54,7 @@ Run the Kotlin benchmarks from the repository root with the Node and JDK 17 vers
 mise exec -- node benchmarks/run.mjs --port kotlin --base origin/main
 ```
 
-Use `--port all` to run all three ports. Kotlin requires a baseline with the Kotlin/JVM APIs used by the workloads.
+Use `--port all` to run all three ports. Kotlin requires a baseline with the Kotlin/JVM APIs used by the workloads. A baseline before `EarthRadius.kt` also needs `--skip '^earth/'`.
 
 CI runs the same workloads and fails on **median regressions over 20%** for each port. Results include timing tables, raw samples, checksums, and revision and toolchain metadata. See [the harness guide](CONTRIBUTING.md#performance) for choosing a baseline and inspecting reports.
 

@@ -44,6 +44,7 @@ private fun workload(spec: JsonObject, observer: Observer): () -> Double {
         "seasons" -> ({ seasons(from, to).size.toDouble() })
         "moonApsides" -> ({ moonApsides(from, to).size.toDouble() })
         "equationOfTime" -> ({ times.sumOf(::equationOfTime) })
+        "earthApsides" -> ({ earthApsides(from, to).size.toDouble() })
         "starTrack" -> {
             val ra = checkNotNull(spec.number("raDeg"))
             val dec = checkNotNull(spec.number("decDeg"))

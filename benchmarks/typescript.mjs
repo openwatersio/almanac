@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 
@@ -88,6 +88,12 @@ function workload(spec) {
             assert.ok(fn, "Season, apsis, and equation of time APIs unavailable; pass --skip '^cycles/' for older bases");
             if (spec.operation === 'equationOfTime') return () => times.reduce((sum, t) => sum + fn(t), 0);
             return () => fn(from, to).length;
+        }
+        case 'earthApsides': {
+            // The search exists in older revisions, reading 17 radius terms where it now reads 978.
+            assert.ok(existsSync(new URL('./earthRadius.js', pathToFileURL(process.argv[2]))),
+                "Earth apsides read the complete radius series since earthRadius.ts; pass --skip '^earth/' for older bases");
+            return () => api.earthApsides(from, to).length;
         }
         case 'starCatalog':
         case 'starTrack': {

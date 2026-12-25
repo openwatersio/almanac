@@ -20,6 +20,8 @@ let planets: [SwiftSetting] = events.contains("public func planetEvents(") ? [.d
 let suncalc: [SwiftSetting] = events.contains("public func sunTransits(") ? [.define("ALMANAC_SUNCALC")] : []
 // Seasons, lunar apsides, and the equation of time arrived together in 0.9.0 with Seasons.swift.
 let cycles: [SwiftSetting] = FileManager.default.fileExists(atPath: "\(source)/swift/Sources/Almanac/Seasons.swift") ? [.define("ALMANAC_CYCLES")] : []
+// Earth apsides read the complete 978-term radius series since EarthRadius.swift; the older search read 17 terms and is not comparable.
+let earthRadius: [SwiftSetting] = FileManager.default.fileExists(atPath: "\(source)/swift/Sources/Almanac/EarthRadius.swift") ? [.define("ALMANAC_EARTH_RADIUS")] : []
 // Aberrated star places arrived in 0.12.0 with starPosition; older star paths are cheaper and not comparable.
 // ponytail: declaration detection assumes Positions.swift; update if the API moves.
 let positions = try String(contentsOfFile: "\(source)/swift/Sources/Almanac/Positions.swift", encoding: .utf8)
@@ -28,6 +30,6 @@ let package = Package(
     name: "AlmanacBenchmarks",
     dependencies: [.package(name: "Almanac", path: source)],
     targets: [
-        .executableTarget(name: "AlmanacBenchmarks", dependencies: [.product(name: "Almanac", package: "Almanac")], path: "swift", swiftSettings: eclipseSearches + solarEclipses + globalEclipses + planets + suncalc + cycles + stars),
+        .executableTarget(name: "AlmanacBenchmarks", dependencies: [.product(name: "Almanac", package: "Almanac")], path: "swift", swiftSettings: eclipseSearches + solarEclipses + globalEclipses + planets + suncalc + cycles + earthRadius + stars),
     ]
 )
