@@ -1,5 +1,6 @@
 // SearchPlanetApsis (Earth), pinned Astronomy Engine 865d3da7d8112bbc7911238052c6af4aaf877181.
 // Central difference in UT, orbital-period/6 brackets; fixed J2000 grid gives window-independent roots.
+// The distance comes from the complete VSOP87B radius series, not upstream's shortened one.
 package io.openwaters.almanac
 
 import java.time.Instant
@@ -13,6 +14,11 @@ public data class EarthApsis(public val time: Instant, public val kind: EarthAps
 
 private val SLOPE_DT_DAYS = 0.001
 private val APSIS_CELL_DAYS = 365.256 / 6.0
+
+// HelioDistance(Body.Earth), in AU, over the complete radius series. Near an apsis the
+// distance changes by only a few kilometers in two hours, so the terms upstream's
+// shortened series drops move the zero of the radial velocity by up to two hours.
+private fun earthHelioDistance(tt: Double): Double = vsopFormula(VSOP_EARTH_RADIUS, tt / 365250, false)
 
 // SearchPlanetApsis: https://github.com/cosinekitty/astronomy/blob/865d3da7d8112bbc7911238052c6af4aaf877181/source/js/astronomy.ts#L6754
 private fun distanceSlope(ut: Double): Double {

@@ -86,4 +86,17 @@ internal class TableIntegrityTest {
         }
         assertEquals(51, terms)
     }
+
+    @Test fun earthRadiusSeriesRetainsEveryCoefficientAndSeriesShape() {
+        val expected = Json.parseToJsonElement(source("earthRadius").substringAfter("export const vsopEarthRadius: VsopFormula = ").substringBefore(';')).jsonArray
+        assertEquals(listOf(523, 290, 134, 20, 9, 2), expected.map { it.jsonArray.size })
+        assertEquals(expected.size, VSOP_EARTH_RADIUS.size)
+        for ((j, series) in expected.withIndex()) {
+            assertEquals(series.jsonArray.size, VSOP_EARTH_RADIUS[j].size)
+            for ((k, term) in series.jsonArray.withIndex()) {
+                assertEquals(3, term.jsonArray.size)
+                assertEquals(term.jsonArray.map { it.jsonPrimitive.double.toBits() }, VSOP_EARTH_RADIUS[j][k].map { it.toBits() }, "$j $k")
+            }
+        }
+    }
 }

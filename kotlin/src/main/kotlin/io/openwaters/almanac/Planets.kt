@@ -18,7 +18,7 @@ public data class PlanetPosition(public val raDeg: Double, public val decDeg: Do
 public data class PlanetIllumination(public val fraction: Double, public val phaseAngleDeg: Double, public val magnitude: Double, public val elongationDeg: Double)
 
 // VSOP evaluation: https://github.com/cosinekitty/astronomy/blob/865d3da7d8112bbc7911238052c6af4aaf877181/source/js/astronomy.ts#L3191
-private fun vsopFormula(formula: Array<Array<DoubleArray>>, t: Double, clampAngle: Boolean): Double {
+internal fun vsopFormula(formula: Array<Array<DoubleArray>>, t: Double, clampAngle: Boolean): Double {
     var tpower = 1.0
     var coord = 0.0
     for (series in formula) {

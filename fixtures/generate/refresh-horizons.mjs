@@ -7,6 +7,7 @@ import { mkdir, rmdir, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseEventGrid } from "./event-grid.mjs";
+import { SEASON_YEARS, seasonsName } from "./refresh-usno.mjs";
 
 const RAW_DIR = new URL("../raw/horizons/", import.meta.url);
 const BASE = "https://ssd.jpl.nasa.gov/api/horizons.api";
@@ -124,6 +125,52 @@ const specs = [
   { name: "moon-range-rate-2049", params: geocentric("301", "20", "2049-07-01", "2050-01-01", "1h") },
 ];
 
+// The Sun's geometric range and range rate from the Earth's center, at the four
+// TT hours around each perihelion and aphelion USNO lists. A range-rate sign
+// change is the apsis. The hours come from the committed USNO rows: the hour
+// before the one USNO's UT minute falls in through two hours after it, which
+// brackets the TT instant because Delta-T stays under four minutes through
+// 2100. One request per decade keeps each TLIST short enough for a URL.
+export const EARTH_APSIS_HOURS = [-1, 0, 1, 2];
+export function earthApsisDecades() {
+  const decades = new Map();
+  for (const year of SEASON_YEARS) {
+    const usno = JSON.parse(readFileSync(new URL(`../raw/usno/${seasonsName(year)}.json`, import.meta.url), "utf8"));
+    assert.ok(usno.year === year && usno.tz === 0 && usno.dst === false, `${seasonsName(year)}: not UT for ${year}`);
+    const rows = usno.data.filter((p) => p.phenom === "Perihelion" || p.phenom === "Aphelion");
+    assert.deepEqual(rows.map((p) => p.phenom), ["Perihelion", "Aphelion"], `${seasonsName(year)}: expected one perihelion then one aphelion`);
+    const name = `sun-range-rate-${Math.floor(year / 10) * 10}s`;
+    if (!decades.has(name)) decades.set(name, []);
+    for (const p of rows) {
+      assert.ok(/^\d{2}:\d{2}$/.test(p.time), `${seasonsName(year)}: unparseable time "${p.time}"`);
+      const [hour, minute] = p.time.split(":").map(Number);
+      // Date.UTC would silently carry an out-of-range field into the next unit.
+      const at = new Date(Date.UTC(p.year, p.month - 1, p.day, hour, minute));
+      assert.deepEqual([at.getUTCFullYear(), at.getUTCMonth() + 1, at.getUTCDate(), at.getUTCHours(), at.getUTCMinutes()], [year, p.month, p.day, hour, minute], `${seasonsName(year)}: not a ${year} UT instant: ${JSON.stringify(p)}`);
+      decades.get(name).push({
+        kind: p.phenom.toLowerCase(),
+        usnoMs: Date.UTC(p.year, p.month - 1, p.day, hour, minute),
+        hourMs: Date.UTC(p.year, p.month - 1, p.day, hour),
+      });
+    }
+  }
+  return decades;
+}
+for (const [name, events] of earthApsisDecades()) {
+  const julianDates = events.flatMap((e) => EARTH_APSIS_HOURS.map((h) => ((e.hourMs + h * 3600000) / 86400000 + 2440587.5).toFixed(9)));
+  specs.push({
+    name,
+    rows: julianDates.length,
+    params: {
+      format: "text", MAKE_EPHEM: "'YES'", COMMAND: "'10'",
+      EPHEM_TYPE: "'VECTORS'", CENTER: "'500@399'", REF_PLANE: "'FRAME'", REF_SYSTEM: "'ICRF'",
+      VEC_CORR: "'NONE'", VEC_TABLE: "'3'", OUT_UNITS: "'KM-S'", TIME_TYPE: "'TT'",
+      CSV_FORMAT: "'YES'", TIME_DIGITS: "'SECONDS'",
+      TLIST: `'${julianDates.join(" ")}'`,
+    },
+  });
+}
+
 for (const [planet, target] of Object.entries(planets)) {
   specs.push({ name: `planet-${planet}-helio`, params: vectors(target) });
   specs.push({ name: `planet-${planet}-helio-boundaries`, params: boundaries(vectors(target)) });
@@ -204,7 +251,7 @@ async function fetchGrids(todo, dir, request) {
     ? JSON.parse(readFileSync(retrievedPath, "utf8")).requests
     : {};
   for (let i = 0; i < todo.length; i++) {
-    const { name, params } = todo[i];
+    const { name, params, rows } = todo[i];
     const url = buildUrl(params);
     console.log(`fetching ${name} ...`);
     const res = await request(url);
@@ -216,6 +263,11 @@ async function fetchGrids(todo, dir, request) {
       );
     }
     if (eventSpecs.has(name)) airlessEventGrid(name, body, url);
+    if (rows !== undefined) {
+      // A response cut short must not replace the committed evidence.
+      const got = body.slice(start + 5, end).split("\n").filter((line) => line.trim()).length;
+      if (got !== rows) throw new Error(`Horizons returned ${got} of ${rows} rows for ${name}`);
+    }
     await writeFile(new URL(`${name}.txt`, dir), body);
     requests[name] = { url, retrieved: new Date().toISOString().slice(0, 10) };
     await writeFile(retrievedPath, JSON.stringify({ requests }, null, 2) + "\n");

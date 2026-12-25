@@ -1,7 +1,7 @@
 import Foundation
 
 // VsopFormula / CalcVsop: pinned astronomy.ts#L3191 / #L3255.
-private func vsopFormula(_ formula: [[[Double]]], _ t: Double, _ clampAngle: Bool) -> Double {
+func vsopFormula(_ formula: [[[Double]]], _ t: Double, _ clampAngle: Bool) -> Double {
     var tpower = 1.0, coord = 0.0
     for series in formula {
         var sum = 0.0

@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { SITES as STAR_SITES, DATES as STAR_DATES, TIME as STAR_TIME, STAR_IDS } from "./refresh-stars.mjs";
 import { SOLAR_CASES, solarName, SEASON_YEARS, seasonsName } from "./refresh-usno.mjs";
 import { PATHS as SEPATH_PATHS, pathName as sepathName } from "./refresh-sepath.mjs";
-import { airlessEventGrid } from "./refresh-horizons.mjs";
+import { airlessEventGrid, earthApsisDecades, EARTH_APSIS_HOURS } from "./refresh-horizons.mjs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
@@ -864,6 +864,90 @@ function deriveMoonApsides(dates, urls) {
   };
 }
 
+// The Sun's geometric range (km) and range rate (km/s) from the Earth's center,
+// at four TT hours around each apsis USNO lists. The rate rises through zero at
+// a perihelion and falls through it at an aphelion. Over one hour the rate
+// departs from a straight line by under 0.01 km/day, mostly the Moon's monthly
+// term, which moves the interpolated zero by about a second. The distance at
+// the zero is the earlier row's range plus the integral of that straight line.
+function deriveEarthApsides(dates, urls, usno) {
+  const decades = earthApsisDecades();
+  const names = [...decades.keys()];
+  const horizons = [], usnoRows = [];
+  for (const [name, events] of decades) {
+    const text = raw(name);
+    assert.match(text, /Target body name: Sun \(10\)/, `${name}: target is not the Sun`);
+    assert.match(text, /Center body name: Earth \(399\)/, `${name}: not Earth-centered`);
+    assert.match(text, /Output units\s+: KM-S/, `${name}: wrong vector units`);
+    assert.match(text, /Output type\s+: GEOMETRIC cartesian states/, `${name}: corrected vector`);
+    assert.match(text, /Calendar Date \(TT \).*LT,\s+RG,\s+RR,/, `${name}: wrong vector columns or time scale`);
+    const parsed = parseRawRows(text);
+    assert.equal(parsed.length, events.length * EARTH_APSIS_HOURS.length, `${name}: unexpected row count`);
+    for (const [i, event] of events.entries()) {
+      const rows = EARTH_APSIS_HOURS.map((hour, j) => {
+        const { time, nums } = parsed[i * EARTH_APSIS_HOURS.length + j];
+        assert.equal(Date.parse(time), event.hourMs + hour * 3600000, `${name}: unexpected TT at ${time}`);
+        assert.equal(nums.length, 9, `${name}: unexpected numeric columns at ${time}`);
+        assert.ok(nums.every(Number.isFinite), `${name}: non-finite value at ${time}`);
+        return { ms: Date.parse(time), rangeKm: nums[7], rateKmS: nums[8] };
+      });
+      const crossings = [];
+      for (let j = 1; j < rows.length; j++) {
+        const a = rows[j - 1], b = rows[j];
+        if (a.rateKmS === 0 || Math.sign(a.rateKmS) === Math.sign(b.rateKmS)) continue;
+        const frac = -a.rateKmS / (b.rateKmS - a.rateKmS);
+        crossings.push({
+          tt: new Date(Math.round(a.ms + frac * 3600000)).toISOString().replace(/\.\d+Z$/, "Z"),
+          // The sign before the zero names the apsis, so a zero exactly on a sampled hour still classifies.
+          kind: a.rateKmS < 0 ? "perihelion" : "aphelion",
+          distanceKm: Number((a.rangeKm + a.rateKmS * frac * 3600 / 2).toFixed(1)),
+        });
+      }
+      const usnoUtc = new Date(event.usnoMs).toISOString().replace(".000Z", "Z");
+      assert.equal(crossings.length, 1, `${name}: ${crossings.length} range-rate zeros around USNO's ${usnoUtc}`);
+      const [apsis] = crossings;
+      assert.equal(apsis.kind, event.kind, `${name}: ${apsis.kind} where USNO lists a ${event.kind} at ${usnoUtc}`);
+      // TT leads UT by Delta-T, 29 seconds in 1950 and under four minutes by 2100.
+      const leadMinutes = (Date.parse(apsis.tt) - event.usnoMs) / 60000;
+      assert.ok(leadMinutes > -1 && leadMinutes < 5, `${name}: Horizons TT is ${leadMinutes} minutes from USNO's UT at ${usnoUtc}`);
+      const [lo, hi] = apsis.kind === "perihelion" ? [147.0e6, 147.2e6] : [152.0e6, 152.2e6];
+      assert.ok(apsis.distanceKm > lo && apsis.distanceKm < hi, `${name}: ${apsis.kind} distance ${apsis.distanceKm} at ${apsis.tt}`);
+      horizons.push(apsis);
+      usnoRows.push({ utc: usnoUtc, kind: event.kind });
+    }
+  }
+  assert.equal(horizons.length, 2 * SEASON_YEARS.length, "earth apsides: unexpected row count");
+  for (let i = 1; i < horizons.length; i++) {
+    assert.ok(horizons[i].tt > horizons[i - 1].tt, `earth apsides: out of order at ${horizons[i].tt}`);
+    assert.notEqual(horizons[i].kind, horizons[i - 1].kind, `earth apsides: kinds do not alternate at ${horizons[i].tt}`);
+  }
+  return {
+    "apsides/horizons-earth-apsides.json": json(horizons),
+    "apsides/usno-earth-apsides.json": json(usnoRows),
+    "apsides/earth-meta.json": json({
+      horizons: {
+        source: "JPL Horizons API, geometric state vector of the Sun from the Earth's center (range RG and range rate RR), at four TT hours around each apsis",
+        sourceVersion: sourceVersion(raw(names[0])),
+        requests: withDates(names, urls, dates),
+        timeScale: "TT",
+        toleranceSeconds: 60,
+        toleranceKm: 5,
+        note: "Apsis instants are the linear interpolation of the hourly range rate through zero, to the second, labeled in TT so no Delta-T projection enters the comparison. distanceKm is the range at that zero. The sample hours are chosen from the USNO rows.",
+      },
+      usno: {
+        source: "USNO Astronomical Applications API (aa.usno.navy.mil/api/seasons)",
+        sourceVersion: rawUsno(seasonsName(SEASON_YEARS[0])).apiversion,
+        requests: SEASON_YEARS.map((y) => {
+          const url = usno.requests[seasonsName(y)], retrieved = usno.partial?.[seasonsName(y)] ?? usno.retrieved;
+          assert.ok(typeof url === "string" && /^\d{4}-\d{2}-\d{2}$/.test(retrieved ?? ""), `${seasonsName(y)}: retrieved.json needs a url and a retrieved date`);
+          return { url, retrieved };
+        }),
+        note: "Minute-precision UT. Rows after 2050 inherit USNO's Delta-T projection, which diverges from Espenak-Meeus.",
+      },
+    }),
+  };
+}
+
 const USNO_SEASON_KINDS = { 3: "marchEquinox", 6: "juneSolstice", 9: "septemberEquinox", 12: "decemberSolstice" };
 
 function deriveUsnoSeasons(usno) {
@@ -1360,6 +1444,7 @@ function main() {
     ...deriveEquationOfTime(horizons.dates, horizons.urls),
     ...deriveMoonApsides(horizons.dates, horizons.urls),
     ...deriveUsnoSeasons(usno),
+    ...deriveEarthApsides(horizons.dates, horizons.urls, usno),
     ...deriveEspenak(espenak.retrieved, espenak.requests),
     ...deriveSolar(usno, espenak, sepath),
     ...deriveStars(stars.retrieved, stars.requests),
