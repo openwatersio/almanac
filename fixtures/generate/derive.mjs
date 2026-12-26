@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { SITES as STAR_SITES, DATES as STAR_DATES, TIME as STAR_TIME, STAR_IDS } from "./refresh-stars.mjs";
 import { SOLAR_CASES, solarName, SEASON_YEARS, seasonsName } from "./refresh-usno.mjs";
 import { PATHS as SEPATH_PATHS, pathName as sepathName } from "./refresh-sepath.mjs";
-import { airlessEventGrid, earthApsisDecades, EARTH_APSIS_HOURS, seasonBatches, seasonLongitudes } from "./refresh-horizons.mjs";
+import { airlessEventGrid, earthApsisDecades, EARTH_APSIS_HOURS, MOON_RANGE_RATE_WINDOWS, seasonBatches, seasonLongitudes } from "./refresh-horizons.mjs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
@@ -809,7 +809,7 @@ function deriveEquationOfTime(dates, urls) {
 
 // Horizons quantity 20 prints geocentric range (AU) and range rate (km/s). A
 // range rate rising through zero is a perigee and falling through zero an
-// apogee; the hourly rows bracket each to the minute by linear interpolation,
+// apogee; the hourly rows bracket each to the second by linear interpolation,
 // which is accurate because the rate crosses zero at its inflection. The
 // distance is the nearest row's: within half an hour of an apsis the Moon's
 // distance moves under a quarter of a kilometre.
@@ -819,16 +819,18 @@ function deriveMoonApsides(dates, urls) {
     const text = raw(name);
     assert.match(text, /Date__\(UT\)__/, `${name}: raw response is not UT-labeled`);
     const rows = parseRawRows(text).map(({ time, nums }) => ({ ms: Date.parse(time), distanceKm: nums[0] * AU_KM, rateKmS: nums[1] }));
-    assert.ok(rows.length > 4000, `${name}: expected hourly rows, got ${rows.length}`);
+    const [start, stop] = MOON_RANGE_RATE_WINDOWS[name].map((day) => Date.parse(day));
+    // With the hourly check below, the first and last rows pin every row of the request.
+    assert.ok(rows.length > 0 && rows[0].ms === start && rows.at(-1).ms === stop, `${name}: rows do not span the requested window`);
     for (let i = 1; i < rows.length; i++) {
       const a = rows[i - 1], b = rows[i];
       assert.equal(b.ms - a.ms, 3600000, `${name}: rows are not hourly at ${new Date(b.ms).toISOString()}`);
       if (a.rateKmS === 0 || Math.sign(a.rateKmS) === Math.sign(b.rateKmS)) continue;
       const frac = -a.rateKmS / (b.rateKmS - a.rateKmS);
-      const ms = Math.round(a.ms + frac * 3600000);
+      const ms = Math.round((a.ms + frac * 3600000) / 1000) * 1000;
       const nearest = frac < 0.5 ? a : b;
       apsides.push({
-        utc: new Date(ms).toISOString().replace(/\.\d+Z$/, "Z"),
+        utc: new Date(ms).toISOString().replace(".000Z", "Z"),
         kind: b.rateKmS > 0 ? "perigee" : "apogee",
         distanceKm: Number(nearest.distanceKm.toFixed(1)),
       });
@@ -848,6 +850,7 @@ function deriveMoonApsides(dates, urls) {
     const [lo, hi] = a.kind === "perigee" ? [356000, 371000] : [404000, 407000];
     assert.ok(a.distanceKm >= lo && a.distanceKm <= hi, `apsides: ${a.kind} distance ${a.distanceKm} at ${a.utc}`);
   }
+  assert.deepEqual(["1950", "2026", "2049"].map((year) => apsides.filter((a) => a.utc.startsWith(year)).length), [13, 27, 14], "apsides: unexpected count in a window");
   const in2026 = apsides.filter((a) => a.utc.startsWith("2026"));
   for (const kind of ["perigee", "apogee"]) {
     const n = in2026.filter((a) => a.kind === kind).length;
@@ -859,7 +862,7 @@ function deriveMoonApsides(dates, urls) {
       source: "JPL Horizons API, quantity 20 (geocentric range and range rate of the Moon), hourly",
       sourceVersion: sourceVersion(raw(RANGE_RATE_NAMES[0])),
       requests: withDates(RANGE_RATE_NAMES, urls, dates),
-      note: "Apsis instants are the linear interpolation of the hourly range rate through zero, to the second. distanceKm is the nearest hourly row's geocentric range. Windows end in 2049 so Horizons' frozen Delta-T stays within a few seconds of the Espenak-Meeus model.",
+      note: "Apsis instants are the linear interpolation of the hourly range rate through zero, to the nearest second. distanceKm is the nearest hourly row's geocentric range. Windows end in 2049 so Horizons' frozen Delta-T stays within a few seconds of the Espenak-Meeus model.",
     }),
   };
 }
@@ -897,7 +900,7 @@ function deriveEarthApsides(dates, urls, usno) {
         if (a.rateKmS === 0 || Math.sign(a.rateKmS) === Math.sign(b.rateKmS)) continue;
         const frac = -a.rateKmS / (b.rateKmS - a.rateKmS);
         crossings.push({
-          tt: new Date(Math.round(a.ms + frac * 3600000)).toISOString().replace(/\.\d+Z$/, "Z"),
+          tt: new Date(Math.round((a.ms + frac * 3600000) / 1000) * 1000).toISOString().replace(".000Z", "Z"),
           // The sign before the zero names the apsis, so a zero exactly on a sampled hour still classifies.
           kind: a.rateKmS < 0 ? "perihelion" : "aphelion",
           distanceKm: Number((a.rangeKm + a.rateKmS * frac * 3600 / 2).toFixed(1)),
@@ -932,7 +935,7 @@ function deriveEarthApsides(dates, urls, usno) {
         timeScale: "TT",
         toleranceSeconds: 60,
         toleranceKm: 5,
-        note: "Apsis instants are the linear interpolation of the hourly range rate through zero, to the second, labeled in TT so no Delta-T projection enters the comparison. distanceKm is the range at that zero. The sample hours are chosen from the USNO rows.",
+        note: "Apsis instants are the linear interpolation of the hourly range rate through zero, to the nearest second, labeled in TT so no Delta-T projection enters the comparison. distanceKm is the range at that zero. The sample hours are chosen from the USNO rows.",
       },
       usno: {
         source: "USNO Astronomical Applications API (aa.usno.navy.mil/api/seasons)",

@@ -71,7 +71,7 @@
     "timeScale": "TT",
     "toleranceSeconds": 60,
     "toleranceKm": 5,
-    "note": "Apsis instants are the linear interpolation of the hourly range rate through zero, to the second, labeled in TT so no Delta-T projection enters the comparison. distanceKm is the range at that zero. The sample hours are chosen from the USNO rows."
+    "note": "Apsis instants are the linear interpolation of the hourly range rate through zero, to the nearest second, labeled in TT so no Delta-T projection enters the comparison. distanceKm is the range at that zero. The sample hours are chosen from the USNO rows."
   },
   "usno": {
     "source": "USNO Astronomical Applications API (aa.usno.navy.mil/api/seasons)",
