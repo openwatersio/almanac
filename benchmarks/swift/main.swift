@@ -111,6 +111,12 @@ func workload(_ spec: Workload, _ suite: Suite) throws -> () throws -> Double {
         #else
         throw NSError(domain: "AlmanacBenchmarks", code: 1, userInfo: [NSLocalizedDescriptionKey: "Season, apsis, and equation of time APIs unavailable; pass --skip '^cycles/' for older bases"])
         #endif
+    case "earthApsides":
+        #if ALMANAC_EARTH_RADIUS
+        return { Double(try earthApsides(from: from, to: to).count) }
+        #else
+        throw NSError(domain: "AlmanacBenchmarks", code: 1, userInfo: [NSLocalizedDescriptionKey: "Earth apsides read the complete radius series since EarthRadius.swift; pass --skip '^earth/' for older bases"])
+        #endif
     case "starCatalog", "starTrack":
         #if ALMANAC_STAR_ABERRATION
         if spec.operation == "starTrack" {

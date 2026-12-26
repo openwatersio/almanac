@@ -98,6 +98,10 @@ try {
             } else if (port === 'kotlin') {
                 assert.ok(existsSync(join(source, 'kotlin/src/main/kotlin')),
                     'Kotlin benchmarking requires a base with the Kotlin/JVM port');
+                // The Kotlin harness is compiled once for both revisions, so it cannot detect this itself.
+                assert.ok(!selected.some(({ spec }) => spec.operation === 'earthApsides')
+                    || existsSync(join(source, 'kotlin/src/main/kotlin/io/openwaters/almanac/EarthRadius.kt')),
+                    "Earth apsides read the complete radius series since EarthRadius.kt; pass --skip '^earth/' for older bases");
                 const project = join(temp, label + '-kotlin');
                 for (const path of kotlinHarness) {
                     cpSync(join(bench, 'kotlin', path), join(project, path));

@@ -132,6 +132,8 @@ SunCalc-parity workloads cover a year of `+6°` Sun altitude crossings, a year e
 
 Season, apsis, and equation of time workloads cover every equinox and solstice and every lunar apsis from 1950 through 2100, and the equation of time at every hour of 2026. Pass `--skip '^cycles/'` when the base lacks those APIs; the Swift harness and CI detect them from the presence of `Seasons.swift`.
 
+The Earth apsis workload finds every perihelion and aphelion from 1950 through 2100. Since `EarthRadius.swift` the search reads the complete 978-term radius series where it read 17 terms before, so older revisions are not comparable. Pass `--skip '^earth/'` when the base predates it. Each harness refuses the workload on such a base, from the presence of that revision's `EarthRadius.swift`, `earthRadius.ts`, or `EarthRadius.kt`, and CI detects it from `EarthRadius.swift`.
+
 Star workloads cover the two ways callers use stars: 1,024 stars spread over the sky at one instant, like a sky dome, and one star at each of 1,024 hours, like a sight-reduction run. Both call `starAltAz`. Since 0.12.0 a star applies annual aberration, which costs about what the Sun does, so older revisions are not comparable. Pass `--skip '^stars/'` when the base predates 0.12.0; the Swift harness and CI detect it from `public func starPosition(` in `Positions.swift`.
 
 ## Releasing
