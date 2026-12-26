@@ -15,5 +15,5 @@
       "retrieved": "2026-10-11"
     }
   ],
-  "note": "Apsis instants are the linear interpolation of the hourly range rate through zero, to the second. distanceKm is the nearest hourly row's geocentric range. Windows end in 2049 so Horizons' frozen Delta-T stays within a few seconds of the Espenak-Meeus model."
+  "note": "Apsis instants are the linear interpolation of the hourly range rate through zero, to the nearest second. distanceKm is the nearest hourly row's geocentric range. Windows end in 2049 so Horizons' frozen Delta-T stays within a few seconds of the Espenak-Meeus model."
 }

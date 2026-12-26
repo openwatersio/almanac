@@ -825,10 +825,10 @@ function deriveMoonApsides(dates, urls) {
       assert.equal(b.ms - a.ms, 3600000, `${name}: rows are not hourly at ${new Date(b.ms).toISOString()}`);
       if (a.rateKmS === 0 || Math.sign(a.rateKmS) === Math.sign(b.rateKmS)) continue;
       const frac = -a.rateKmS / (b.rateKmS - a.rateKmS);
-      const ms = Math.round(a.ms + frac * 3600000);
+      const ms = Math.round((a.ms + frac * 3600000) / 1000) * 1000;
       const nearest = frac < 0.5 ? a : b;
       apsides.push({
-        utc: new Date(ms).toISOString().replace(/\.\d+Z$/, "Z"),
+        utc: new Date(ms).toISOString().replace(".000Z", "Z"),
         kind: b.rateKmS > 0 ? "perigee" : "apogee",
         distanceKm: Number(nearest.distanceKm.toFixed(1)),
       });
@@ -859,7 +859,7 @@ function deriveMoonApsides(dates, urls) {
       source: "JPL Horizons API, quantity 20 (geocentric range and range rate of the Moon), hourly",
       sourceVersion: sourceVersion(raw(RANGE_RATE_NAMES[0])),
       requests: withDates(RANGE_RATE_NAMES, urls, dates),
-      note: "Apsis instants are the linear interpolation of the hourly range rate through zero, to the second. distanceKm is the nearest hourly row's geocentric range. Windows end in 2049 so Horizons' frozen Delta-T stays within a few seconds of the Espenak-Meeus model.",
+      note: "Apsis instants are the linear interpolation of the hourly range rate through zero, to the nearest second. distanceKm is the nearest hourly row's geocentric range. Windows end in 2049 so Horizons' frozen Delta-T stays within a few seconds of the Espenak-Meeus model.",
     }),
   };
 }
@@ -897,7 +897,7 @@ function deriveEarthApsides(dates, urls, usno) {
         if (a.rateKmS === 0 || Math.sign(a.rateKmS) === Math.sign(b.rateKmS)) continue;
         const frac = -a.rateKmS / (b.rateKmS - a.rateKmS);
         crossings.push({
-          tt: new Date(Math.round(a.ms + frac * 3600000)).toISOString().replace(/\.\d+Z$/, "Z"),
+          tt: new Date(Math.round((a.ms + frac * 3600000) / 1000) * 1000).toISOString().replace(".000Z", "Z"),
           // The sign before the zero names the apsis, so a zero exactly on a sampled hour still classifies.
           kind: a.rateKmS < 0 ? "perihelion" : "aphelion",
           distanceKm: Number((a.rangeKm + a.rateKmS * frac * 3600 / 2).toFixed(1)),
@@ -932,7 +932,7 @@ function deriveEarthApsides(dates, urls, usno) {
         timeScale: "TT",
         toleranceSeconds: 60,
         toleranceKm: 5,
-        note: "Apsis instants are the linear interpolation of the hourly range rate through zero, to the second, labeled in TT so no Delta-T projection enters the comparison. distanceKm is the range at that zero. The sample hours are chosen from the USNO rows.",
+        note: "Apsis instants are the linear interpolation of the hourly range rate through zero, to the nearest second, labeled in TT so no Delta-T projection enters the comparison. distanceKm is the range at that zero. The sample hours are chosen from the USNO rows.",
       },
       usno: {
         source: "USNO Astronomical Applications API (aa.usno.navy.mil/api/seasons)",
