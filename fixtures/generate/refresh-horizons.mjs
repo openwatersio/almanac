@@ -79,6 +79,13 @@ function boundaries(params) {
   return { ...rest, TLIST: "'2433282.5 2488434.499988426'" };
 }
 
+/** The UT days each lunar range-rate request starts and stops on. */
+export const MOON_RANGE_RATE_WINDOWS = {
+  "moon-range-rate-1950": ["1950-01-01", "1950-07-01"],
+  "moon-range-rate-2026": ["2026-01-01", "2027-01-01"],
+  "moon-range-rate-2049": ["2049-07-01", "2050-01-01"],
+};
+
 const specs = [
   { name: "sun-coarse", params: geocentric("10", "2,20", "1950-01-01", "2100-12-31", "30d", "TT") },
   { name: "moon-coarse", params: geocentric("301", "2,10,20", "1950-01-01", "2100-12-31", "30d", "TT") },
@@ -117,12 +124,15 @@ const specs = [
   { name: "sun-solar-time-2026", params: site("10", "34", "2026-01-01", "2027-01-01", "6h", GREENWICH, "AIRLESS") },
   { name: "sun-solar-time-2100", params: site("10", "34", "2100-01-01", "2100-12-31", "1d", GREENWICH, "AIRLESS") },
   // Quantity 20 is geocentric range and range rate; a range-rate sign change is
-  // a perigee or apogee. Hourly rows bracket every apsis to the minute. The
+  // a perigee or apogee. Hourly rows bracket every apsis to the second. The
   // windows stay before 2050, where Horizons' frozen Delta-T still agrees with
   // the Espenak-Meeus model within a few seconds.
-  { name: "moon-range-rate-1950", params: geocentric("301", "20", "1950-01-01", "1950-07-01", "1h") },
-  { name: "moon-range-rate-2026", params: geocentric("301", "20", "2026-01-01", "2027-01-01", "1h") },
-  { name: "moon-range-rate-2049", params: geocentric("301", "20", "2049-07-01", "2050-01-01", "1h") },
+  ...Object.entries(MOON_RANGE_RATE_WINDOWS).map(([name, [start, stop]]) => ({
+    name,
+    // Hourly rows from start to stop inclusive; a response cut short would lose its last apsis.
+    rows: (Date.parse(stop) - Date.parse(start)) / 3600000 + 1,
+    params: geocentric("301", "20", start, stop, "1h"),
+  })),
 ];
 
 // The Sun's geometric range and range rate from the Earth's center, at the four

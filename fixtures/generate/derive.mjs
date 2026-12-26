@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { SITES as STAR_SITES, DATES as STAR_DATES, TIME as STAR_TIME, STAR_IDS } from "./refresh-stars.mjs";
 import { SOLAR_CASES, solarName, SEASON_YEARS, seasonsName } from "./refresh-usno.mjs";
 import { PATHS as SEPATH_PATHS, pathName as sepathName } from "./refresh-sepath.mjs";
-import { airlessEventGrid, earthApsisDecades, EARTH_APSIS_HOURS, seasonBatches, seasonLongitudes } from "./refresh-horizons.mjs";
+import { airlessEventGrid, earthApsisDecades, EARTH_APSIS_HOURS, MOON_RANGE_RATE_WINDOWS, seasonBatches, seasonLongitudes } from "./refresh-horizons.mjs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
@@ -809,7 +809,7 @@ function deriveEquationOfTime(dates, urls) {
 
 // Horizons quantity 20 prints geocentric range (AU) and range rate (km/s). A
 // range rate rising through zero is a perigee and falling through zero an
-// apogee; the hourly rows bracket each to the minute by linear interpolation,
+// apogee; the hourly rows bracket each to the second by linear interpolation,
 // which is accurate because the rate crosses zero at its inflection. The
 // distance is the nearest row's: within half an hour of an apsis the Moon's
 // distance moves under a quarter of a kilometre.
@@ -819,7 +819,9 @@ function deriveMoonApsides(dates, urls) {
     const text = raw(name);
     assert.match(text, /Date__\(UT\)__/, `${name}: raw response is not UT-labeled`);
     const rows = parseRawRows(text).map(({ time, nums }) => ({ ms: Date.parse(time), distanceKm: nums[0] * AU_KM, rateKmS: nums[1] }));
-    assert.ok(rows.length > 4000, `${name}: expected hourly rows, got ${rows.length}`);
+    const [start, stop] = MOON_RANGE_RATE_WINDOWS[name].map((day) => Date.parse(day));
+    // With the hourly check below, the first and last rows pin every row of the request.
+    assert.ok(rows.length > 0 && rows[0].ms === start && rows.at(-1).ms === stop, `${name}: rows do not span the requested window`);
     for (let i = 1; i < rows.length; i++) {
       const a = rows[i - 1], b = rows[i];
       assert.equal(b.ms - a.ms, 3600000, `${name}: rows are not hourly at ${new Date(b.ms).toISOString()}`);
@@ -848,6 +850,7 @@ function deriveMoonApsides(dates, urls) {
     const [lo, hi] = a.kind === "perigee" ? [356000, 371000] : [404000, 407000];
     assert.ok(a.distanceKm >= lo && a.distanceKm <= hi, `apsides: ${a.kind} distance ${a.distanceKm} at ${a.utc}`);
   }
+  assert.deepEqual(["1950", "2026", "2049"].map((year) => apsides.filter((a) => a.utc.startsWith(year)).length), [13, 27, 14], "apsides: unexpected count in a window");
   const in2026 = apsides.filter((a) => a.utc.startsWith("2026"));
   for (const kind of ["perigee", "apogee"]) {
     const n = in2026.filter((a) => a.kind === kind).length;
