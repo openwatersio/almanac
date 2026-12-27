@@ -22,7 +22,7 @@ In `build.gradle.kts`, use the version from the pinned checkout's `typescript/pa
 
 ```kotlin
 dependencies {
-    implementation("io.openwaters:almanac:0.16.0")
+    implementation("io.openwaters:almanac:0.16.1")
 }
 ```
 
@@ -72,6 +72,6 @@ From `kotlin/`, install JDK 17 for the compilation toolchain. Gradle can run on 
 ./gradlew jar
 ```
 
-JaCoCo requires 100% handwritten LINE coverage. Only coefficient declarations in `MoonTables.kt` and `PlanetModels.kt` are excluded; integrity tests compare every copied value to TypeScript by IEEE-754 bits and source order. Parity recomputes all 13 corpus families, writes and reads temporary JSON, and compares exact structures with at most five scaled units or one 100 ms quantum. External fixtures retain their existing physical tolerances.
+JaCoCo requires 100% handwritten LINE coverage. Only coefficient declarations in `MoonTables.kt`, `PlanetModels.kt`, and `EarthRadius.kt` are excluded; integrity tests compare every copied value to TypeScript by IEEE-754 bits and source order. Parity recomputes all 13 corpus families, writes and reads temporary JSON, and compares exact structures with at most five scaled units or one 100 ms quantum. External fixtures retain their existing physical tolerances.
 
 The JAR includes MIT `LICENSE` and upstream `NOTICE`. The [shared benchmark harness](../CONTRIBUTING.md#performance) measures Kotlin/JVM on JDK 17.

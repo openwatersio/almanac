@@ -28,7 +28,7 @@ Almanac's column describes this revision of the repository, measured on 2026-12-
 | Horizon dip from eye height | Every rise/set and eclipse visibility, with terrestrial refraction | Every `getTimes` angle, twilights included; not Moon times | Rise and set | — | — | — | — |
 | Licence | MIT | BSD-2-Clause | MIT | MIT | MIT | MIT, with AA+ under its own terms | MIT |
 | Accuracy evidence | Horizons, USNO, Espenak, and NASA path tables with stated tolerances | Horizons and USNO, typical errors stated | NOVAS, Horizons, and cross-language checks | Meeus's worked examples | 237 cities on one date, within 5 minutes | Meeus, USNO, SkySafari, XEphem | None |
-| Latest release | 2026-12-13 | 2026-10-05 | 2023-12-14 | 2025-08-30 | 2026-08-30 | 2025-11-06 tag | 2014-12-02; repository archived |
+| Latest release | 2026-12-26 | 2026-10-05 | 2023-12-14 | 2025-08-30 | 2026-08-30 | 2025-11-06 tag | 2014-12-02; repository archived |
 
 Footprints for npm packages are minified and gzipped bundles: each package installed in a scratch project, bundled with `esbuild --bundle --minify --format=esm --platform=neutral` (esbuild 0.25.10) from an entry that re-exports either the whole package or the named functions, and measured with `gzip -9`. About 16 KB of Almanac's whole-package figure is the complete Earth radius series that only `earthApsides` reads, and a bundler leaves it out of an app that does not call that function. The Swift and Objective-C footprints are source line counts, because a compiled size depends on the app and toolchain.
 
