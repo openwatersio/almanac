@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with: { node-version-file: mise.toml }
       - run: node --test .github/ci-routes.test.mjs
       - id: filter
@@ -40,7 +40,7 @@ jobs:
         if: needs.changes.result != 'success'
         run: exit 1
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with: { node-version-file: mise.toml }
       - run: node --test fixtures/generate/event-grid.test.mjs
       - run: node fixtures/generate/derive.mjs --check
@@ -51,7 +51,7 @@ jobs:
     defaults: { run: { working-directory: typescript } }
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with: { node-version-file: mise.toml }
       - run: npm ci
       - run: npm run build
@@ -70,7 +70,7 @@ jobs:
       matrix: { node: ['22.12.0', '24'] }
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with: { node-version: '${{ matrix.node }}' }
       - uses: actions/download-artifact@v8.0.2
         with:
@@ -101,7 +101,7 @@ jobs:
         run: |
           mkdir -p "$HOME/.gradle"
           echo 'org.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_17_ARM64' >> "$HOME/.gradle/gradle.properties"
-      - uses: gradle/actions/setup-gradle@v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.5.0
       - name: Check Gradle daemon JVM
         run: |
           mkdir -p "$HOME/.gradle/init.d"
@@ -149,14 +149,14 @@ jobs:
     steps: &performance-steps
       - uses: actions/checkout@v7.0.1
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with: { node-version-file: mise.toml }
       - if: env.PORT == 'typescript'
         run: npm ci --prefix typescript
       - uses: actions/setup-java@v6.3.0
         if: env.PORT == 'kotlin'
         with: { distribution: temurin, java-version: '17' }
-      - uses: gradle/actions/setup-gradle@v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.5.0
         if: env.PORT == 'kotlin'
       - run: node --test benchmarks/compare.test.mjs
       - name: Compare base and candidate on the same runner
